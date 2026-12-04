@@ -41,6 +41,27 @@
       if(about){const p=Math.max(-140,Math.min(140,(innerHeight*.65-about.getBoundingClientRect().top)*.18));about.style.setProperty('--photo-y',p*.22+'px');about.style.setProperty('--note-y',-p*.19+'px')}ticking=false};
     const schedule=()=>{if(!ticking){ticking=true;requestAnimationFrame(update)}};addEventListener('scroll',schedule,{passive:true});addEventListener('resize',schedule);schedule();
   }
+  // Stacked sections pin only after the full content of tall sections has scrolled.
+  const stackMedia=matchMedia('(min-width: 560px) and (min-height: 500px) and (prefers-reduced-motion: no-preference)');
+  if(document.body.classList.contains('ld-home')){
+    const header=document.querySelector('.ld-header');
+    const panels=[...document.querySelectorAll('.ld-home #main > .ld-cover, .ld-home #main > .ld-chapter')];
+    let pending=false;
+    const measure=()=>{
+      pending=false;
+      const enabled=stackMedia.matches;
+      document.body.classList.toggle('ld-stacked',enabled);
+      if(!enabled){panels.forEach(p=>p.style.removeProperty('--chapter-stick-top'));return}
+      const h=header?header.offsetHeight:70,v=document.documentElement.clientHeight;
+      panels.forEach(p=>p.style.setProperty('--chapter-stick-top',Math.min(h+8,v-p.offsetHeight-12)+'px'));
+    };
+    const schedule=()=>{if(!pending){pending=true;requestAnimationFrame(measure)}};
+    window.addEventListener('resize',schedule,{passive:true});
+    if(stackMedia.addEventListener)stackMedia.addEventListener('change',schedule);
+    if('ResizeObserver' in window){const ro=new ResizeObserver(schedule);panels.forEach(p=>ro.observe(p));if(header)ro.observe(header)}
+    if(document.fonts&&document.fonts.ready)document.fonts.ready.then(schedule);
+    measure();
+  }
   const m=document.getElementById('slope'),b=document.getElementById('intercept');if(!m||!b)return;
   function draw(){const a=Number(m.value),z=Number(b.value),eq='y = '+(a===0?String(z):(a===1?'':a===-1?'−':String(a))+'x'+(z===0?'':z>0?' + '+z:' − '+Math.abs(z)));
     document.getElementById('slope-value').textContent=a;document.getElementById('intercept-value').textContent=z;document.getElementById('equation').textContent=eq;

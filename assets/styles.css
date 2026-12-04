@@ -435,3 +435,23 @@ body{background:var(--cream);color:var(--ink)}.site-header{background:#fff6e8f5}
 .ld-chapter{box-shadow:0 -5px 12px #4f2c2228,0 -20px 45px #4f2c2220}
 @media(max-width:560px){.ld-portrait,.ld-class-photo,.ld-about-note,.ld-graph-card{box-shadow:0 3px 7px #38291f24,7px 14px 22px #38291f30,12px 23px 34px #38291f1c}.ld-hero-book{box-shadow:4px 3px 0 #f7e5c5,7px 5px 0 #a13222,10px 15px 20px #38291f48,17px 25px 36px #38291f27}}
 @media print{.ld-portrait,.ld-hero-book,.ld-stamp,.ld-class-photo,.ld-about-note,.ld-graph-card,.ld-book,.ld-chapter{box-shadow:none}.ld-portrait::after,.ld-hero-book::after,.ld-stamp::after,.ld-class-photo::after,.ld-graph-card::after,.ld-about-note::before{display:none}}
+
+
+/* Stacked chapter transitions — each incoming sheet casts a shadow onto the previous one. */
+.ld-home #main{position:relative;isolation:isolate}
+.ld-home .ld-cover{z-index:1;background:radial-gradient(ellipse at 12% 2%,#fffdf7,#fff6e8 65%,#f4e3d7);padding-bottom:clamp(24px,4vw,48px)}
+.ld-home .ld-chapter,.ld-home .ld-footer{--chapter-overlap:clamp(24px,4vw,48px);position:relative;margin-top:calc(-1 * var(--chapter-overlap));border-radius:clamp(24px,4.2vw,64px) clamp(24px,4.2vw,64px) 0 0;box-shadow:0 -3px 7px #43291c26,0 -12px 24px #43291c33,0 -30px 64px #43291c20,inset 0 1px 0 #ffffff66}
+.ld-home .ld-chapter{padding-bottom:calc(clamp(64px,9vw,130px) + var(--chapter-overlap));scroll-margin-top:8px}
+.ld-home .ld-chapter::before{box-shadow:inset 0 2px 0 #ffffff50}
+.ld-home .ld-about{min-height:0}
+.ld-home .ld-statement{min-height:78vh}
+.ld-home .ld-footer{z-index:6;padding-top:clamp(75px,11vw,145px)}
+/* The sticky point is measured, so even a long chapter scrolls completely
+   before the next chapter slides over its bottom. Tablet and touch supported. */
+@media(min-width:560px) and (min-height:500px) and (prefers-reduced-motion:no-preference){
+  .ld-home.ld-stacked .ld-cover,.ld-home.ld-stacked .ld-chapter{position:sticky;top:var(--chapter-stick-top,70px)}
+  .ld-home.ld-stacked .ld-cover:focus-within,.ld-home.ld-stacked .ld-chapter:focus-within{position:relative;top:auto}
+}
+@media(max-width:559px){.ld-home .ld-chapter,.ld-home .ld-footer{--chapter-overlap:24px;box-shadow:0 -3px 8px #43291c20,0 -12px 28px #43291c27}.ld-home .ld-statement{min-height:0}}
+@media(prefers-reduced-motion:reduce){.ld-home .ld-cover,.ld-home .ld-chapter{position:relative;top:auto}.ld-home .ld-chapter,.ld-home .ld-footer{--chapter-overlap:20px}}
+@media print{.ld-home .ld-cover,.ld-home .ld-chapter,.ld-home .ld-footer{position:relative!important;top:auto!important;margin-top:0;box-shadow:none;border-radius:0}}
