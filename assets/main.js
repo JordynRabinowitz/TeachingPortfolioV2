@@ -56,121 +56,93 @@
     dialog.addEventListener('click',e=>{if(e.target===dialog)shut()});
     dialog.addEventListener('close',()=>{closing=false;dialog.classList.remove('is-closing');if(lastBook){lastBook.classList.remove('is-selected');lastBook.focus({preventScroll:true})}});
   }
-  // One frame scheduler for the hero and every chapter. Geometry is
-  // measured only when layout changes. Native touch scrolling remains native.
+  // Native sticky sheets: the browser owns all large-panel positions.
+  // JavaScript only paints small, direct scroll-linked decorative effects.
+  // No eased catch-up, scroll interception, or translated page boundaries.
   if(document.body.classList.contains('ld-home')){
     const header=document.querySelector('.ld-header');
     const track=document.querySelector('.ld-fluid-track'),stage=track.querySelector('.ld-fluid-stage');
-    const hero=stage.querySelector('.ld-fluid-hero'),intro=track.querySelector('.ld-fluid-incoming');
-    const tracks=[...document.querySelectorAll('.ld-sheet-track')],panels=tracks.map(t=>t.querySelector('.ld-sheet'));
-    const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+    const hero=stage.querySelector('.ld-fluid-hero');
+    const tracks=[...document.querySelectorAll('.ld-sheet-track')];
+    const panels=tracks.map(t=>t.querySelector('.ld-sheet'));
+    const media=matchMedia('(prefers-reduced-motion: reduce)');
     const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
-    const smooth=p=>p*p*(3-2*p);
-    const written=new WeakMap();
+    const smooth=x=>x*x*(3-2*x);
+    const cache=new WeakMap();
     function set(el,k,n,u='px'){
-      const val=n.toFixed(2)+u;let cache=written.get(el);
-      if(!cache){cache=new Map();written.set(el,cache)}
-      if(cache.get(k)!==val){el.style.setProperty(k,val);cache.set(k,val)}
+      const val=n.toFixed(3)+u;let map=cache.get(el);
+      if(!map){map=new Map();cache.set(el,map)}
+      if(map.get(k)!==val){el.style.setProperty(k,val);map.set(k,val)}
     }
-    let nav=0,viewport=0,width=0,travel=1,stageHeight=1,origin=0;
-    let geometry=[],pageEnd=0,maxScroll=0,heroEnabled=false,chapterEnabled=false,frame=0,last=0,resizeTimer=0;
-    let current=0,target=0,ready=false,dirty=true;
-    const states=panels.map(()=>({p:0,exit:0}));
+    let nav=0,v=0,w=0,available=1,origin=0,geometry=[],end=0;
+    let active=false,frame=0,dirty=true,resizeTimer=0;
+    const probe=document.createElement('div');
+    probe.setAttribute('aria-hidden','true');
+    probe.style.cssText='position:fixed;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none';
+    document.body.appendChild(probe);
     function measure(){
-      nav=header.offsetHeight;width=document.documentElement.clientWidth;
-      // Small viewport units are stable as Safari's address bar expands.
-      // Read a fixed-size probe, rather than visualViewport.height.
-      viewport=probe.offsetHeight||document.documentElement.clientHeight;
-      stageHeight=Math.max(1,viewport-nav);travel=Math.round(viewport*.72);
-      heroEnabled=!motionDisabled(reduce)&&stageHeight>=340&&width>=320;
-      chapterEnabled=!motionDisabled(reduce);
-      document.body.classList.toggle('ld-fluid-enabled',heroEnabled);
-      document.body.classList.toggle('ld-fluid-off',motionDisabled(reduce));
-      document.body.classList.toggle('ld-chapters-enabled',chapterEnabled);
-      document.body.dataset.heroMotion=heroEnabled?'on':motionDisabled(reduce)?'off-preference':'off-viewport';
-      document.body.dataset.chapterMotion=chapterEnabled?'on':'off-preference';
-      set(track,'--fluid-nav',nav);set(track,'--fluid-stage-height',stageHeight);set(track,'--fluid-travel',travel);
+      nav=header.offsetHeight;v=probe.offsetHeight||document.documentElement.clientHeight;w=document.documentElement.clientWidth;
+      available=Math.max(1,v-nav);
+      active=!motionDisabled(media)&&available>=340&&w>=320;
+      document.body.classList.toggle('ld-fluid-enabled',active);
+      document.body.classList.toggle('ld-chapters-enabled',active);
+      document.body.classList.toggle('ld-fluid-off',motionDisabled(media));
+      document.body.classList.toggle('ld-native-sheets',active);
+      document.body.dataset.heroMotion=active?'on':motionDisabled(media)?'off-preference':'off-viewport';
+      document.body.dataset.chapterMotion=document.body.dataset.heroMotion;
+      set(document.body,'--native-nav',nav);
+      set(document.body,'--native-runway',available);
+      set(track,'--fluid-nav',nav);set(track,'--fluid-stage-height',available);
+      // A tall chapter reaches its lower edge before it pins. All sizing
+      // happens here, never while the user's finger is moving.
+      panels.forEach((p,i)=>set(tracks[i],'--native-pin',Math.min(nav,v-p.offsetHeight)));
       const y=window.scrollY;
       origin=track.getBoundingClientRect().top+y;
       geometry=tracks.map((t,i)=>({top:t.getBoundingClientRect().top+y,height:panels[i].offsetHeight}));
-      // Only untransformed track bounds define the end of the page.
-      const finalTrack=tracks[tracks.length-1];
-      pageEnd=finalTrack.getBoundingClientRect().top+y+finalTrack.offsetHeight;
-      maxScroll=Math.max(0,pageEnd-viewport);
+      const last=tracks[tracks.length-1];
+      end=last.getBoundingClientRect().top+y+last.offsetHeight;
       dirty=false;
     }
-    const probe=document.createElement('div');
-    probe.setAttribute('aria-hidden','true');
-    probe.style.cssText='position:fixed;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none;';
-    document.body.appendChild(probe);
     function queue(){if(!frame)frame=requestAnimationFrame(render)}
-    function render(t){
+    function render(){
       frame=0;if(dirty)measure();
-      // Ignore Safari's elastic overscroll when calculating animation.
-      const y=clamp(window.scrollY,0,maxScroll),dt=last?Math.min(50,t-last):16;last=t;
-      // Keep the original 85ms easing for the name/portrait, but tie the
-      // sheet itself directly to native scrolling so it cannot bounce.
-      const alpha=1-Math.exp(-dt/85);let moving=false;
-      const advance=(x,z)=>{const q=x+(z-x)*alpha;if(Math.abs(q-z)<.001)return z;moving=true;return q};
-      target=heroEnabled?clamp((y+nav-origin)/Math.max(1,travel)):0;
-      current=ready?advance(current,target):target;
-      const arrival=heroEnabled?(stageHeight-travel)*(1-target):0;
-      set(intro,'--intro-arrival',arrival);
-      set(stage,'--hero-scale',1-current*.075,'');
-      set(stage,'--hero-shift',-current*26);
-      set(stage,'--name-shift',-current*44);
-      set(stage,'--photo-shift',current*40);
-      set(intro,'--copy-shift',(1-current)*65);
-      hero.inert=heroEnabled&&target>.96&&!hero.contains(document.activeElement);
-      if(heroEnabled&&target<.02&&!intro.contains(document.activeElement))intro.setAttribute('aria-hidden','true');else intro.removeAttribute('aria-hidden');
-      if(chapterEnabled){
-        const available=Math.max(1,viewport-nav);
-        geometry.forEach((g,i)=>{
-          const q=states[i],panel=panels[i],next=geometry[i+1];
-          const top=g.top-y;
-          const isFooter=i===geometry.length-1;
-          const entryLength=isFooter?Math.max(1,Math.min(available,g.height)):available;
-          const p=smooth(clamp((viewport-top)/entryLength));
-          const exit=next?smooth(clamp((viewport-(next.top-y))/available)):0;
-          q.p=ready?advance(q.p,p):p;q.exit=ready?advance(q.exit,exit):exit;
-          // Never apply a second holding transform during the hero entrance.
-          // Holding begins only after the full chapter has scrolled through.
-          // Never let a translated chapter increase the document's scroll
-          // extent, especially when the final footer is shorter than a screen.
-          const safeHold=Math.min(available,Math.max(0,pageEnd-g.top-g.height-2));
-          const pin=next&&!(i===0&&heroEnabled&&target<1)?clamp(Math.min(nav,viewport-g.height)-top,0,safeHold):0;
-          set(panel,'--chapter-hold',pin);
-          set(panel,'--chapter-shrink',1-q.exit*.035,'');
-          const a=1-q.p,small=width<700?.55:1;
-          set(panel,'--scene-copy-y',isFooter?0:a*40*small);
-          if(i===0){set(panel,'--note-entry-x',a*48*small);set(panel,'--note-entry-y',a*32);set(panel,'--photo-entry-x',-a*48*small);set(panel,'--photo-entry-y',a*24)}
-          if(panel.classList.contains('ld-statement')){set(panel,'--phrase-entry-y',a*55);set(panel,'--phrase-entry-angle',-2+a*10,'deg')}
-          if(panel.classList.contains('ld-lab'))set(panel,'--graph-entry-y',a*48);
-          if(isFooter)set(panel,'--flower-turn',-12+(1-p)*44,'deg');
-        });
-      }else{
-        panels.forEach(p=>{set(p,'--chapter-hold',0);set(p,'--chapter-shrink',1,'');set(p,'--scene-copy-y',0)});
-      }
-      ready=true;if(moving)queue();else last=0;
+      const y=clamp(window.scrollY,0,Math.max(0,end-v));
+      const p=active?clamp((y+nav-origin)/available):0;
+      set(stage,'--hero-scale',1-p*.075,'');
+      set(stage,'--hero-shift',-p*26);
+      set(stage,'--name-shift',-p*44);
+      set(stage,'--photo-shift',p*40);
+      const hide=active&&p>.96&&!hero.contains(document.activeElement);
+      if(hero.inert!==hide)hero.inert=hide;
+      if(!active)return;
+      const small=w<700?.55:1;
+      geometry.forEach((g,i)=>{
+        const panel=panels[i],footer=i===geometry.length-1;
+        const length=footer?Math.min(available,g.height):available;
+        const entry=smooth(clamp((v-(g.top-y))/Math.max(1,length)));
+        const a=1-entry;
+        // Only internal objects move; sticky panels follow the compositor's
+        // native touch scroll, so no JS/CSS position corrections can fight it.
+        if(i===0){set(panel,'--note-entry-x',a*40*small);set(panel,'--note-entry-y',a*28);set(panel,'--photo-entry-x',-a*40*small);set(panel,'--photo-entry-y',a*22)}
+        if(panel.classList.contains('ld-statement')){set(panel,'--phrase-entry-y',a*42);set(panel,'--phrase-entry-angle',-2+a*8,'deg')}
+        if(panel.classList.contains('ld-lab'))set(panel,'--graph-entry-y',a*32);
+        if(footer)set(panel,'--flower-turn',-12+a*36,'deg');
+      });
     }
     function refresh(){dirty=true;queue()}
-    // Recalculate after orientation/layout settles, not each address-bar tick.
-    addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(document.documentElement.clientWidth!==width||probe.offsetHeight!==viewport||header.offsetHeight!==nav)refresh()},180)},{passive:true});
     addEventListener('scroll',queue,{passive:true});
+    addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(document.documentElement.clientWidth!==w||probe.offsetHeight!==v||header.offsetHeight!==nav)refresh()},180)},{passive:true});
     addEventListener('pageshow',refresh);
-    if(reduce.addEventListener)reduce.addEventListener('change',refresh);
-    if('ResizeObserver' in window){
-      const ro=new ResizeObserver(refresh);
-      ro.observe(header);ro.observe(probe);panels.forEach(p=>ro.observe(p));
-    }
+    if(media.addEventListener)media.addEventListener('change',refresh);
+    if('ResizeObserver' in window){const ro=new ResizeObserver(refresh);ro.observe(header);ro.observe(probe);panels.forEach(p=>ro.observe(p))}
     if(document.fonts&&document.fonts.ready)document.fonts.ready.then(refresh);
     document.addEventListener('focusin',e=>{
-      if(!chapterEnabled||!e.target.matches(':focus-visible'))return;
-      const i=panels.findIndex(p=>p.contains(e.target));if(i<0||i===panels.length-1)return;
+      if(!active||!e.target.matches(':focus-visible'))return;
+      const i=panels.findIndex(p=>p.contains(e.target));if(i<0||i===panels.length-1||!geometry[i])return;
       const a=e.target.getBoundingClientRect(),b=tracks[i+1].getBoundingClientRect();
       if(a.bottom>b.top-8){
-        const p=panels[i].getBoundingClientRect();
-        scrollTo({top:Math.max(0,geometry[i].top+a.top-p.top-nav-24),behavior:'instant'});
+        const panel=panels[i].getBoundingClientRect();
+        scrollTo({top:Math.max(0,geometry[i].top+a.top-panel.top-nav-24),behavior:'instant'});
       }
     });
     refresh();

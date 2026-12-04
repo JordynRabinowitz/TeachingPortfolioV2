@@ -879,3 +879,42 @@ body.ld-home{overscroll-behavior-y:none;overflow-anchor:none}
 .ld-home .ld-footer-track>.ld-footer{overflow:hidden}
 .ld-home.ld-chapters-enabled .ld-footer-track .ld-shell{transform:none}
 .ld-home .ld-footer-flower{will-change:auto}
+
+/* Native, finger-driven chapter motion. A runway is reserved in flow
+   after each sticky sheet; the next chapter's negative margin cancels
+   exactly that runway, so there is no artificial gap or moving page end.
+   The sticky stage and all sheets move in the browser's scrolling layer. */
+.ld-home.ld-native-sheets{
+  --native-overlap:clamp(36px,5vw,72px);
+}
+.ld-home.ld-native-sheets #main,
+.ld-home.ld-native-sheets .ld-fluid-track{overflow:visible;height:auto}
+.ld-home.ld-native-sheets .ld-fluid-stage{
+  position:sticky;top:var(--native-nav);height:var(--native-runway);
+  transform:none;contain:paint;z-index:1;
+}
+.ld-home.ld-native-sheets .ld-fluid-about-track{
+  margin-top:0;z-index:2;
+}
+.ld-home.ld-native-sheets .ld-sheet-track{
+  height:auto;overflow:visible;
+  padding-bottom:var(--native-runway);
+  margin-top:calc(-1 * var(--native-runway) - var(--native-overlap));
+}
+.ld-home.ld-native-sheets .ld-fluid-about-track{margin-top:0}
+.ld-home.ld-native-sheets .ld-sheet-track>.ld-sheet,
+.ld-home.ld-native-sheets .ld-fluid-about-track>.ld-fluid-about.ld-fluid-incoming{
+  position:sticky;top:var(--native-pin,var(--native-nav));
+  transform:none;transition:none;will-change:auto;
+  margin:0;
+}
+.ld-home.ld-native-sheets .ld-fluid-incoming-inner{transform:none}
+.ld-home.ld-native-sheets .ld-sheet-track .ld-shell{transform:none}
+.ld-home.ld-native-sheets .ld-footer-track{padding-bottom:0}
+.ld-home.ld-native-sheets .ld-footer-track>.ld-footer{
+  position:relative;top:auto;transform:none;
+}
+@media print{
+ .ld-home.ld-native-sheets .ld-sheet-track{padding-bottom:0!important;margin-top:0!important}
+ .ld-home.ld-native-sheets .ld-fluid-stage,.ld-home.ld-native-sheets .ld-sheet-track>.ld-sheet{position:relative!important;top:auto!important}
+}
