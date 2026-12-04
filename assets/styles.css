@@ -874,7 +874,7 @@ body{background:var(--cream);color:var(--ink)}.site-header{background:#fff6e8f5}
 /* Stable page end: the final chapter follows the native scroll position.
    Earlier panels may overlap it, but must not enlarge the document. */
 html:has(body.ld-home){overscroll-behavior-y:none;overflow-anchor:none}
-body.ld-home{overscroll-behavior-y:none;overflow-anchor:none;background-color:#29252d}
+body.ld-home{overscroll-behavior-y:none;overflow-anchor:none}
 .ld-home .ld-footer-track{overflow-anchor:none}
 .ld-home .ld-footer-track>.ld-footer{overflow:hidden}
 .ld-home.ld-chapters-enabled .ld-footer-track .ld-shell{transform:none}
