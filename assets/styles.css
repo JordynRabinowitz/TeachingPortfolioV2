@@ -415,3 +415,23 @@ body{background:var(--cream);color:var(--ink)}.site-header{background:#fff6e8f5}
 @media(max-width:560px){.ld-open-book{flex-direction:column;min-height:0}.ld-preview-cover{gap:14px;padding:26px;min-height:185px;box-shadow:inset 0 -8px 15px #0002;transform-origin:center bottom}.ld-preview-cover #preview-icon{width:48px;height:48px}.ld-preview-cover .ld-icon{width:28px;height:28px}.ld-preview-page{padding:26px;border-left:0;border-top:1px solid #ac815b}.ld-reader-body{width:calc(100% - 22px);padding:14px 20px 50px}.ld-about-note{box-shadow:0 7px 20px #4b302327}.ld-hero-book{box-shadow:4px 3px 0 #f7e5c5,7px 5px 0 #a13222,9px 15px 20px #38291f40}}
 @media(prefers-reduced-motion:reduce){.ld-portrait,.ld-hero-book,.ld-stamp,.ld-class-photo,.ld-about-note{will-change:auto}.ld-book:hover,.ld-book:focus-visible{transform:rotate(var(--lean))}.ld-book-dialog[open] .ld-open-book,.ld-book-dialog[open] .ld-preview-cover{animation:none}.ld-chapter{margin-top:0}}
 @media print{.ld-reader-body{box-shadow:none;background:white;padding:0}.ld-book-dialog{display:none!important}}
+
+
+/* Directional cast shadows: floating paper, photos, and physical book covers.
+   Keep existing positioning, stacking order, and fold/page-edge pseudo-elements. */
+:root{--floating-shadow:0 3px 6px #38291f24,8px 16px 22px #38291f30,20px 30px 48px #38291f26}
+.ld-portrait{box-shadow:0 2px 5px #38291f2b,10px 17px 22px #38291f38,24px 36px 55px #38291f2b}
+.ld-hero-book{box-shadow:inset 0 1px 1px #fff8,4px 3px 0 #f7e5c5,7px 5px 0 #cda780,10px 7px 0 #a13222,15px 20px 25px #38291f55,29px 39px 58px #38291f34}
+.ld-stamp{box-shadow:inset 0 1px 1px #fff6,3px 7px 10px #4d211b40,12px 20px 29px #4d211b2c}
+.ld-class-photo,.ld-about-note,.ld-graph-card{box-shadow:var(--floating-shadow)}
+.ld-class-photo,.ld-about-note,.ld-graph-card{position:relative}
+.ld-portrait::after,.ld-hero-book::after,.ld-stamp::after,.ld-class-photo::after,.ld-graph-card::after,.ld-about-note::before{content:"";position:absolute;left:12%;right:2%;bottom:-13px;height:17px;pointer-events:none;z-index:-1;background:radial-gradient(ellipse at center,#38291f45 0%,#38291f20 40%,#38291f00 75%);filter:blur(7px);transform:rotate(-2deg)}
+.ld-about-note::before{left:17%;right:1%;bottom:-17px}
+.ld-stamp::after{left:15%;right:5%;bottom:-7px;height:10px;filter:blur(5px)}
+.ld-book{box-shadow:inset 0 1px 1px #ffffff56,inset 0 -2px 3px #0003,3px 3px 0 #e8d5b5,5px 4px 0 #ac8f69,7px 5px 0 #e8d5b5,9px 6px 0 #6a4528,12px 13px 17px #52372050,19px 23px 28px #52372032}
+.ld-book:before{background:linear-gradient(90deg,#0005,#fff5,transparent);box-shadow:-1px 0 3px #0002}
+.ld-book:after{box-shadow:inset 3px 0 5px #67472335}
+.ld-book:hover,.ld-book:focus-visible{box-shadow:inset 0 1px 1px #fff7,4px 4px 0 #e8d5b5,7px 6px 0 #ac8f69,10px 8px 0 #e8d5b5,13px 10px 0 #6a4528,20px 28px 30px #52372060,32px 44px 58px #52372036}
+.ld-chapter{box-shadow:0 -5px 12px #4f2c2228,0 -20px 45px #4f2c2220}
+@media(max-width:560px){.ld-portrait,.ld-class-photo,.ld-about-note,.ld-graph-card{box-shadow:0 3px 7px #38291f24,7px 14px 22px #38291f30,12px 23px 34px #38291f1c}.ld-hero-book{box-shadow:4px 3px 0 #f7e5c5,7px 5px 0 #a13222,10px 15px 20px #38291f48,17px 25px 36px #38291f27}}
+@media print{.ld-portrait,.ld-hero-book,.ld-stamp,.ld-class-photo,.ld-about-note,.ld-graph-card,.ld-book,.ld-chapter{box-shadow:none}.ld-portrait::after,.ld-hero-book::after,.ld-stamp::after,.ld-class-photo::after,.ld-graph-card::after,.ld-about-note::before{display:none}}
