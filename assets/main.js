@@ -19,28 +19,42 @@
   if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
     const targets=document.querySelectorAll('.ld-reveal');const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('ld-visible');io.unobserve(e.target)}}),{threshold:.12});document.documentElement.classList.add('ld-motion');targets.forEach(t=>io.observe(t));
   }
-  // Book preview works on touch, pointer and keyboard; plain anchors remain as fallback.
+  // Book selection: reveal the cover, open the hinged spread, and close
+  // back onto the shelf. Anchors still work without JS or dialog support.
   const dialog=document.getElementById('book-preview');
   if(dialog&&typeof dialog.showModal==='function'){
     const close=dialog.querySelector('.ld-preview-close');
-    let lastBook=null,opening=false;
+    let lastBook=null,opening=false,closing=false;
+    const reduced=()=>motionDisabled(matchMedia('(prefers-reduced-motion: reduce)'));
+    const endClose=()=>{if(dialog.open)dialog.close();dialog.classList.remove('is-closing');closing=false};
+    function shut(){
+      if(!dialog.open||closing)return;
+      if(reduced()){endClose();return}
+      closing=true;dialog.classList.add('is-closing');setTimeout(endClose,480);
+    }
     document.querySelectorAll('.ld-book').forEach(book=>book.addEventListener('click',e=>{
       if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
-      e.preventDefault();if(opening||dialog.open)return;opening=true;lastBook=book;book.classList.add('is-selected');
+      if(opening||dialog.open){e.preventDefault();return}
+      e.preventDefault();opening=true;lastBook=book;book.classList.add('is-selected');
       const style=getComputedStyle(book),cover=document.getElementById('preview-cover');
       cover.style.setProperty('--preview-color',style.getPropertyValue('--cover').trim()||'#bf3d2b');
       cover.style.setProperty('--preview-ink',style.getPropertyValue('--book-ink').trim()||'#29252d');
-      document.getElementById('preview-volume').textContent=book.querySelector('.book-number').textContent;
-      document.getElementById('preview-cover-title').textContent=book.querySelector('strong').textContent;
+      const volume=book.querySelector('.book-number').textContent,title=book.querySelector('strong').textContent;
+      document.getElementById('preview-volume').textContent=volume;
+      document.getElementById('preview-cover-title').textContent=title;
+      document.getElementById('preview-endpaper-title').textContent=title;
+      document.getElementById('preview-endpaper-volume').textContent=volume;
       document.getElementById('preview-icon').replaceChildren(book.querySelector('.book-symbol svg').cloneNode(true));
       document.getElementById('preview-category').textContent=book.querySelector('.book-meta').textContent;
       document.getElementById('preview-title').textContent=book.getAttribute('aria-label');
       document.getElementById('preview-link').href=book.href;
-      const open=()=>{opening=false;dialog.showModal();close.focus()};if(matchMedia('(prefers-reduced-motion: reduce)').matches||e.detail===0)open();else setTimeout(open,220);
+      const open=()=>{opening=false;dialog.classList.remove('is-closing');dialog.showModal();close.focus({preventScroll:true})};
+      if(reduced()||e.detail===0)open();else setTimeout(open,300);
     }));
-    close.addEventListener('click',()=>dialog.close());
-    dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
-    dialog.addEventListener('close',()=>{if(lastBook){lastBook.classList.remove('is-selected');lastBook.focus({preventScroll:true})}});
+    close.addEventListener('click',shut);
+    dialog.addEventListener('cancel',e=>{e.preventDefault();shut()});
+    dialog.addEventListener('click',e=>{if(e.target===dialog)shut()});
+    dialog.addEventListener('close',()=>{closing=false;dialog.classList.remove('is-closing');if(lastBook){lastBook.classList.remove('is-selected');lastBook.focus({preventScroll:true})}});
   }
   // Pinned fluid stage, ported from the tested standalone motion study.
   // Scroll sets the target; the frame loop continues to ease toward it.
