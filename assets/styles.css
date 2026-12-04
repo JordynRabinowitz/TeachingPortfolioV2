@@ -818,3 +818,45 @@ body{background:var(--cream);color:var(--ink)}.site-header{background:#fff6e8f5}
 }
 .ld-home.ld-fluid-off .ld-spine-volume>.ld-resting-spine,
 .ld-home.ld-fluid-off .ld-spine-volume>.ld-book-object{transition:none}
+
+/* Chapter 01: a single physical sheet, not two adjacent overlays.
+   The sticky stage now contains only the hero. One continuous, normally
+   flowing pink section moves over it and continues through the context. */
+.ld-home .ld-fluid-track{height:auto;overflow:visible;isolation:isolate}
+.ld-home .ld-fluid-about-track{margin-top:-24px;background:transparent;z-index:2}
+.ld-home .ld-fluid-about.ld-fluid-incoming{
+  position:relative;inset:auto;display:block;min-height:0;
+  margin:0;padding:0 0 clamp(85px,11vw,156px);
+  background:linear-gradient(180deg,#f7c9da 0%,#f1b5cb 49%,#eeabc5 100%);
+  border:0;border-radius:clamp(30px,5vw,78px) clamp(30px,5vw,78px) 0 0;
+  box-shadow:0 -4px 12px #39201445,0 -19px 36px #3920143a,0 -48px 82px #39201424,inset 0 1px 0 #fff7;
+  overflow:visible;
+}
+.ld-home .ld-fluid-incoming-inner{
+  display:flex;flex-direction:column;justify-content:center;
+  width:min(calc(100% - 10vw),1200px);margin-inline:auto;
+  min-height:calc(var(--fluid-stage-height,85svh) * .76);
+  padding:clamp(42px,7vh,90px) 0 clamp(22px,4vh,44px);
+}
+.ld-home .ld-context-zone{background:transparent;border:0;box-shadow:none;border-radius:0;margin:0;padding:clamp(12px,3vw,40px) 0 0}
+.ld-home .ld-fluid-about .ld-about-spread{margin:0 auto;padding-top:8px}
+.ld-home.ld-fluid-enabled .ld-fluid-track{height:auto}
+.ld-home.ld-fluid-enabled .ld-fluid-stage{z-index:1}
+.ld-home.ld-fluid-enabled .ld-fluid-about-track{
+  margin-top:calc(var(--fluid-travel) - var(--fluid-stage-height));
+  background:transparent;
+}
+.ld-home.ld-fluid-enabled .ld-fluid-about.ld-fluid-incoming{
+  position:relative;inset:auto;display:block;min-height:0;margin:0;
+  transform:translate3d(0,calc(var(--intro-arrival,0px) + var(--chapter-hold,0px)),0);
+}
+.ld-home.ld-chapters-enabled .ld-fluid-about-track>.ld-fluid-about.ld-fluid-incoming{
+  border-radius:clamp(30px,5vw,78px) clamp(30px,5vw,78px) 0 0;
+  transform:translate3d(0,calc(var(--intro-arrival,0px) + var(--chapter-hold,0px)),0);
+}
+.ld-home .ld-fluid-about-track>.ld-fluid-about .ld-context-zone .ld-shell{transform:none}
+@media print{
+  .ld-home.ld-fluid-enabled .ld-fluid-about-track{margin-top:0}
+  .ld-home.ld-fluid-enabled .ld-fluid-about.ld-fluid-incoming{transform:none!important;box-shadow:none}
+  .ld-home .ld-fluid-incoming-inner{min-height:0;padding:20px 0}
+}

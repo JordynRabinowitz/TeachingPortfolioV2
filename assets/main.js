@@ -61,22 +61,25 @@
   if(document.body.classList.contains('ld-home')){
     const track=document.querySelector('.ld-fluid-track'),stage=document.querySelector('.ld-fluid-stage');
     const header=document.querySelector('.ld-header');
-    const hero=stage.querySelector('.ld-fluid-hero'),incoming=stage.querySelector('.ld-fluid-incoming');
+    const hero=stage.querySelector('.ld-fluid-hero'),incoming=track.querySelector('.ld-fluid-incoming');
     const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-    let off=motionDisabled(reduce),active=false,frame=0,current=0,target=0,last=0;
+    let off=motionDisabled(reduce),active=false,frame=0,current=0,target=0,last=0,travel=1,stageHeight=1;
     const clamp=x=>Math.max(0,Math.min(1,x));
     function apply(p){
-      stage.style.setProperty('--incoming-y',((1-p)*100).toFixed(3)+'%');
+      // The full pink chapter is in normal flow, outside the sticky stage.
+      // Compensate for its natural top so the cover motion follows the
+      // original eased, viewport-height entrance, without a second panel.
+      incoming.style.setProperty('--intro-arrival',active?(stageHeight*(1-p)-travel*(1-target)).toFixed(3)+'px':'0px');
       stage.style.setProperty('--hero-scale',(1-p*.075).toFixed(4));
       stage.style.setProperty('--hero-shift',(-p*26).toFixed(2)+'px');
       stage.style.setProperty('--name-shift',(-p*44).toFixed(2)+'px');
       stage.style.setProperty('--photo-shift',(p*40).toFixed(2)+'px');
-      stage.style.setProperty('--copy-shift',((1-p)*65).toFixed(2)+'px');
+      incoming.style.setProperty('--copy-shift',((1-p)*65).toFixed(2)+'px');
       stage.dataset.progress=p.toFixed(4);
       // Never hide a currently focused link; its keyboard focus can escape.
       if(active){
         hero.inert=p>.92&&!hero.contains(document.activeElement);
-        incoming.setAttribute('aria-hidden',String(p<.03));
+        incoming.setAttribute('aria-hidden',String(p<.03&&!incoming.contains(document.activeElement)));
       }else{hero.inert=false;incoming.removeAttribute('aria-hidden')}
     }
     function tick(t){
@@ -89,20 +92,21 @@
     }
     function update(){
       if(!active)return;
-      target=clamp((header.offsetHeight-track.getBoundingClientRect().top)/Math.max(1,track.offsetHeight-stage.offsetHeight));
+      target=clamp((header.offsetHeight-track.getBoundingClientRect().top)/Math.max(1,travel));
       if(!frame)frame=requestAnimationFrame(tick);
     }
     function config(){
       const nav=header.offsetHeight,v=document.documentElement.clientHeight;
       track.style.setProperty('--fluid-nav',nav+'px');
-      track.style.setProperty('--fluid-stage-height',Math.max(1,v-nav)+'px');
-      track.style.setProperty('--fluid-travel',Math.round(v*.72)+'px');
+      stageHeight=Math.max(1,v-nav);travel=Math.round(v*.72);
+      track.style.setProperty('--fluid-stage-height',stageHeight+'px');
+      track.style.setProperty('--fluid-travel',travel+'px');
       active=!off&&v-nav>=340&&innerWidth>=320;
       document.body.dataset.heroMotion=active?'on':off?'off-preference':'off-viewport';
       document.body.classList.toggle('ld-fluid-enabled',active);
       document.body.classList.toggle('ld-fluid-off',off);
       if(!active){cancelAnimationFrame(frame);frame=0;last=0;current=target=0;apply(0);return}
-      target=clamp((nav-track.getBoundingClientRect().top)/Math.max(1,track.offsetHeight-stage.offsetHeight));
+      target=clamp((nav-track.getBoundingClientRect().top)/Math.max(1,travel));
       current=target;apply(current);
     }
     addEventListener('scroll',update,{passive:true});
