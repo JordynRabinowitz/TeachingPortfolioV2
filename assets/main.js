@@ -56,136 +56,114 @@
     dialog.addEventListener('click',e=>{if(e.target===dialog)shut()});
     dialog.addEventListener('close',()=>{closing=false;dialog.classList.remove('is-closing');if(lastBook){lastBook.classList.remove('is-selected');lastBook.focus({preventScroll:true})}});
   }
-  // Pinned fluid stage, ported from the tested standalone motion study.
-  // Scroll sets the target; the frame loop continues to ease toward it.
+  // One frame scheduler for the hero and every chapter. Geometry is
+  // measured only when layout changes. Native touch scrolling remains native.
   if(document.body.classList.contains('ld-home')){
-    const track=document.querySelector('.ld-fluid-track'),stage=document.querySelector('.ld-fluid-stage');
     const header=document.querySelector('.ld-header');
-    const hero=stage.querySelector('.ld-fluid-hero'),incoming=track.querySelector('.ld-fluid-incoming');
+    const track=document.querySelector('.ld-fluid-track'),stage=track.querySelector('.ld-fluid-stage');
+    const hero=stage.querySelector('.ld-fluid-hero'),intro=track.querySelector('.ld-fluid-incoming');
+    const tracks=[...document.querySelectorAll('.ld-sheet-track')],panels=tracks.map(t=>t.querySelector('.ld-sheet'));
     const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-    let off=motionDisabled(reduce),active=false,frame=0,current=0,target=0,last=0,travel=1,stageHeight=1;
-    const clamp=x=>Math.max(0,Math.min(1,x));
-    function apply(p){
-      // The full pink chapter is in normal flow, outside the sticky stage.
-      // Compensate for its natural top so the cover motion follows the
-      // original eased, viewport-height entrance, without a second panel.
-      incoming.style.setProperty('--intro-arrival',active?(stageHeight*(1-p)-travel*(1-target)).toFixed(3)+'px':'0px');
-      stage.style.setProperty('--hero-scale',(1-p*.075).toFixed(4));
-      stage.style.setProperty('--hero-shift',(-p*26).toFixed(2)+'px');
-      stage.style.setProperty('--name-shift',(-p*44).toFixed(2)+'px');
-      stage.style.setProperty('--photo-shift',(p*40).toFixed(2)+'px');
-      incoming.style.setProperty('--copy-shift',((1-p)*65).toFixed(2)+'px');
-      stage.dataset.progress=p.toFixed(4);
-      // Never hide a currently focused link; its keyboard focus can escape.
-      if(active){
-        hero.inert=p>.92&&!hero.contains(document.activeElement);
-        incoming.setAttribute('aria-hidden',String(p<.03&&!incoming.contains(document.activeElement)));
-      }else{hero.inert=false;incoming.removeAttribute('aria-hidden')}
-    }
-    function tick(t){
-      frame=0;if(!active)return;
-      const dt=last?Math.min(50,t-last):16;last=t;
-      current+=(target-current)*(1-Math.exp(-dt/85));
-      if(Math.abs(target-current)<.001)current=target;
-      apply(current);
-      if(current!==target)frame=requestAnimationFrame(tick);else last=0;
-    }
-    function update(){
-      if(!active)return;
-      target=clamp((header.offsetHeight-track.getBoundingClientRect().top)/Math.max(1,travel));
-      if(!frame)frame=requestAnimationFrame(tick);
-    }
-    function config(){
-      const nav=header.offsetHeight,v=document.documentElement.clientHeight;
-      track.style.setProperty('--fluid-nav',nav+'px');
-      stageHeight=Math.max(1,v-nav);travel=Math.round(v*.72);
-      track.style.setProperty('--fluid-stage-height',stageHeight+'px');
-      track.style.setProperty('--fluid-travel',travel+'px');
-      active=!off&&v-nav>=340&&innerWidth>=320;
-      document.body.dataset.heroMotion=active?'on':off?'off-preference':'off-viewport';
-      document.body.classList.toggle('ld-fluid-enabled',active);
-      document.body.classList.toggle('ld-fluid-off',off);
-      if(!active){cancelAnimationFrame(frame);frame=0;last=0;current=target=0;apply(0);return}
-      target=clamp((nav-track.getBoundingClientRect().top)/Math.max(1,travel));
-      current=target;apply(current);
-    }
-    addEventListener('scroll',update,{passive:true});
-    let resizeFrame=0;const scheduleConfig=()=>{if(!resizeFrame)resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;config()})};
-    addEventListener('resize',scheduleConfig,{passive:true});
-    addEventListener('pageshow',scheduleConfig);
-    if(window.visualViewport)window.visualViewport.addEventListener('resize',scheduleConfig,{passive:true});
-    if(reduce.addEventListener)reduce.addEventListener('change',()=>{off=motionDisabled(reduce);config()});
-    if('ResizeObserver' in window){const observer=new ResizeObserver(scheduleConfig);observer.observe(header)}
-    if(document.fonts&&document.fonts.ready)document.fonts.ready.then(config);
-    config();
-  }
-  // Later chapters deliberately use an independent renderer. Track geometry
-  // never changes with animation. The next sheet travels over the held one.
-  if(document.body.classList.contains('ld-home')){
-    const nav=document.querySelector('.ld-header');
-    const tracks=[...document.querySelectorAll('.ld-sheet-track')];
-    const panels=tracks.map(t=>t.querySelector('.ld-sheet'));
-    const media=matchMedia('(prefers-reduced-motion: reduce)');
     const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
-    const state=panels.map(()=>({p:0,exit:0,to:0,toExit:0,pin:0}));
-    const set=(el,k,n,u='px')=>el.style.setProperty(k,n.toFixed(3)+u);
-    let raf=0,last=0,enabled=false;
-    function sample(){
-      if(!enabled)return;
-      const h=nav.offsetHeight,v=document.documentElement.clientHeight;
-      const rects=tracks.map(t=>t.getBoundingClientRect());
-      rects.forEach((r,i)=>{
-        const q=state[i],next=rects[i+1],height=panels[i].offsetHeight;
-        // Hold the outgoing panel at its bottom once its full content has
-        // scrolled through. Its successor retains normal scrolling speed.
-        const top=Math.min(h,v-height);
-        q.pin=next?clamp(top-r.top,0,Math.max(0,v-h)):0;
-        const p=clamp((v-r.top)/Math.max(1,v-h));
-        const exit=next?clamp((v-next.top)/Math.max(1,v-h)):0;
-        q.to=p*p*(3-2*p);q.toExit=exit*exit*(3-2*exit);
-        set(panels[i],'--chapter-hold',q.pin);
-      });
-      if(!raf)raf=requestAnimationFrame(render);
+    const smooth=p=>p*p*(3-2*p);
+    const written=new WeakMap();
+    function set(el,k,n,u='px'){
+      const val=n.toFixed(2)+u;let cache=written.get(el);
+      if(!cache){cache=new Map();written.set(el,cache)}
+      if(cache.get(k)!==val){el.style.setProperty(k,val);cache.set(k,val)}
     }
+    let nav=0,viewport=0,width=0,travel=1,stageHeight=1,origin=0;
+    let geometry=[],heroEnabled=false,chapterEnabled=false,frame=0,last=0,resizeTimer=0;
+    let current=0,target=0,ready=false,dirty=true;
+    const states=panels.map(()=>({p:0,exit:0}));
+    function measure(){
+      nav=header.offsetHeight;width=document.documentElement.clientWidth;
+      // Small viewport units are stable as Safari's address bar expands.
+      // Read a fixed-size probe, rather than visualViewport.height.
+      viewport=probe.offsetHeight||document.documentElement.clientHeight;
+      stageHeight=Math.max(1,viewport-nav);travel=Math.round(viewport*.72);
+      heroEnabled=!motionDisabled(reduce)&&stageHeight>=340&&width>=320;
+      chapterEnabled=!motionDisabled(reduce);
+      document.body.classList.toggle('ld-fluid-enabled',heroEnabled);
+      document.body.classList.toggle('ld-fluid-off',motionDisabled(reduce));
+      document.body.classList.toggle('ld-chapters-enabled',chapterEnabled);
+      document.body.dataset.heroMotion=heroEnabled?'on':motionDisabled(reduce)?'off-preference':'off-viewport';
+      document.body.dataset.chapterMotion=chapterEnabled?'on':'off-preference';
+      set(track,'--fluid-nav',nav);set(track,'--fluid-stage-height',stageHeight);set(track,'--fluid-travel',travel);
+      const y=window.scrollY;
+      origin=track.getBoundingClientRect().top+y;
+      geometry=tracks.map((t,i)=>({top:t.getBoundingClientRect().top+y,height:panels[i].offsetHeight}));
+      dirty=false;
+    }
+    const probe=document.createElement('div');
+    probe.setAttribute('aria-hidden','true');
+    probe.style.cssText='position:fixed;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none;';
+    document.body.appendChild(probe);
+    function queue(){if(!frame)frame=requestAnimationFrame(render)}
     function render(t){
-      raf=0;if(!enabled)return;
-      const dt=last?Math.min(50,t-last):16;last=t;
-      const k=1-Math.exp(-dt/85);let moving=false;
-      const advance=(x,y)=>{const z=x+(y-x)*k;if(Math.abs(z-y)<.001)return y;moving=true;return z};
-      panels.forEach((panel,i)=>{
-        const q=state[i];q.p=advance(q.p,q.to);q.exit=advance(q.exit,q.toExit);
-        const a=1-q.p,small=innerWidth<700?.55:1;
-        set(panel,'--chapter-shrink',1-q.exit*.035,'');
-        set(panel,'--scene-copy-y',a*40*small);
-        if(i===0){set(panel,'--note-entry-x',a*48*small);set(panel,'--note-entry-y',a*32);set(panel,'--photo-entry-x',-a*48*small);set(panel,'--photo-entry-y',a*24)}
-        if(panel.classList.contains('ld-statement')){set(panel,'--phrase-entry-y',a*55);set(panel,'--phrase-entry-angle',-2+a*10,'deg')}
-        if(panel.classList.contains('ld-lab'))set(panel,'--graph-entry-y',a*48);
-        if(panel.classList.contains('ld-footer'))set(panel,'--flower-turn',-12+a*44,'deg');
-        panel.dataset.progress=q.p.toFixed(4);
-      });
-      if(moving)raf=requestAnimationFrame(render);else last=0;
+      frame=0;if(dirty)measure();
+      const y=window.scrollY,dt=last?Math.min(50,t-last):16;last=t;
+      // Keep the original 85ms easing for the name/portrait, but tie the
+      // sheet itself directly to native scrolling so it cannot bounce.
+      const alpha=1-Math.exp(-dt/85);let moving=false;
+      const advance=(x,z)=>{const q=x+(z-x)*alpha;if(Math.abs(q-z)<.001)return z;moving=true;return q};
+      target=heroEnabled?clamp((y+nav-origin)/Math.max(1,travel)):0;
+      current=ready?advance(current,target):target;
+      const arrival=heroEnabled?(stageHeight-travel)*(1-target):0;
+      set(intro,'--intro-arrival',arrival);
+      set(stage,'--hero-scale',1-current*.075,'');
+      set(stage,'--hero-shift',-current*26);
+      set(stage,'--name-shift',-current*44);
+      set(stage,'--photo-shift',current*40);
+      set(intro,'--copy-shift',(1-current)*65);
+      hero.inert=heroEnabled&&target>.96&&!hero.contains(document.activeElement);
+      if(heroEnabled&&target<.02&&!intro.contains(document.activeElement))intro.setAttribute('aria-hidden','true');else intro.removeAttribute('aria-hidden');
+      if(chapterEnabled){
+        const available=Math.max(1,viewport-nav);
+        geometry.forEach((g,i)=>{
+          const q=states[i],panel=panels[i],next=geometry[i+1];
+          const top=g.top-y;
+          const p=smooth(clamp((viewport-top)/available));
+          const exit=next?smooth(clamp((viewport-(next.top-y))/available)):0;
+          q.p=ready?advance(q.p,p):p;q.exit=ready?advance(q.exit,exit):exit;
+          // Never apply a second holding transform during the hero entrance.
+          // Holding begins only after the full chapter has scrolled through.
+          const pin=next&&!(i===0&&heroEnabled&&target<1)?clamp(Math.min(nav,viewport-g.height)-top,0,available):0;
+          set(panel,'--chapter-hold',pin);
+          set(panel,'--chapter-shrink',1-q.exit*.035,'');
+          const a=1-q.p,small=width<700?.55:1;
+          set(panel,'--scene-copy-y',a*40*small);
+          if(i===0){set(panel,'--note-entry-x',a*48*small);set(panel,'--note-entry-y',a*32);set(panel,'--photo-entry-x',-a*48*small);set(panel,'--photo-entry-y',a*24)}
+          if(panel.classList.contains('ld-statement')){set(panel,'--phrase-entry-y',a*55);set(panel,'--phrase-entry-angle',-2+a*10,'deg')}
+          if(panel.classList.contains('ld-lab'))set(panel,'--graph-entry-y',a*48);
+          if(panel.classList.contains('ld-footer'))set(panel,'--flower-turn',-12+a*44,'deg');
+        });
+      }else{
+        panels.forEach(p=>{set(p,'--chapter-hold',0);set(p,'--chapter-shrink',1,'');set(p,'--scene-copy-y',0)});
+      }
+      ready=true;if(moving)queue();else last=0;
     }
-    function configure(){
-      enabled=!motionDisabled(media);document.body.classList.toggle('ld-chapters-enabled',enabled);
-      document.body.dataset.chapterMotion=enabled?'on':'off-preference';
-      if(!enabled){cancelAnimationFrame(raf);raf=0;last=0;return}
-      sample();
+    function refresh(){dirty=true;queue()}
+    // Recalculate after orientation/layout settles, not each address-bar tick.
+    addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(refresh,150)},{passive:true});
+    addEventListener('scroll',queue,{passive:true});
+    addEventListener('pageshow',refresh);
+    if(reduce.addEventListener)reduce.addEventListener('change',refresh);
+    if('ResizeObserver' in window){
+      const ro=new ResizeObserver(refresh);
+      ro.observe(header);ro.observe(probe);panels.forEach(p=>ro.observe(p));
     }
-    addEventListener('scroll',sample,{passive:true});addEventListener('resize',sample,{passive:true});
-    if(media.addEventListener)media.addEventListener('change',configure);
-    if('ResizeObserver' in window){const ro=new ResizeObserver(sample);panels.forEach(p=>ro.observe(p));ro.observe(nav)}
-    if(document.fonts&&document.fonts.ready)document.fonts.ready.then(sample);
-    // Restore natural scroll position when keyboard focus is behind a sheet.
+    if(document.fonts&&document.fonts.ready)document.fonts.ready.then(refresh);
     document.addEventListener('focusin',e=>{
-      if(!enabled||!e.target.matches(':focus-visible'))return;
+      if(!chapterEnabled||!e.target.matches(':focus-visible'))return;
       const i=panels.findIndex(p=>p.contains(e.target));if(i<0||i===panels.length-1)return;
       const a=e.target.getBoundingClientRect(),b=tracks[i+1].getBoundingClientRect();
       if(a.bottom>b.top-8){
-        const r=tracks[i].getBoundingClientRect(),p=panels[i].getBoundingClientRect();
-        scrollTo({top:Math.max(0,scrollY+r.top+a.top-p.top-nav.offsetHeight-24),behavior:'instant'});
+        const p=panels[i].getBoundingClientRect();
+        scrollTo({top:Math.max(0,geometry[i].top+a.top-p.top-nav-24),behavior:'instant'});
       }
     });
-    configure();
+    refresh();
   }
   const m=document.getElementById('slope'),b=document.getElementById('intercept');if(!m||!b)return;
   function draw(){const a=Number(m.value),z=Number(b.value),eq='y = '+(a===0?String(z):(a===1?'':a===-1?'−':String(a))+'x'+(z===0?'':z>0?' + '+z:' − '+Math.abs(z)));

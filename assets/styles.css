@@ -860,3 +860,13 @@ body{background:var(--cream);color:var(--ink)}.site-header{background:#fff6e8f5}
   .ld-home.ld-fluid-enabled .ld-fluid-about.ld-fluid-incoming{transform:none!important;box-shadow:none}
   .ld-home .ld-fluid-incoming-inner{min-height:0;padding:20px 0}
 }
+
+/* Stable touch scrolling: no viewport-height recalculation as the Safari
+   toolbar moves, no continuously blurred sticky header, no oversized
+   permanent GPU promotion of the long introduction. */
+.ld-home .ld-header{background:#fff6e8;-webkit-backdrop-filter:none;backdrop-filter:none}
+.ld-home.ld-fluid-enabled .ld-fluid-about.ld-fluid-incoming{will-change:auto}
+.ld-home.ld-fluid-enabled .ld-fluid-stage{contain:paint}
+.ld-home .ld-fluid-incoming-inner{min-height:calc(var(--fluid-stage-height,85svh) * .76)}
+.ld-home.ld-chapters-enabled .ld-sheet-track>.ld-sheet{transition:none}
+@media print{.ld-home.ld-fluid-enabled .ld-fluid-stage{contain:none}}
