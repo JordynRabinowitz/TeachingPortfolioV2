@@ -437,43 +437,60 @@ body{background:var(--cream);color:var(--ink)}.site-header{background:#fff6e8f5}
 @media print{.ld-portrait,.ld-hero-book,.ld-stamp,.ld-class-photo,.ld-about-note,.ld-graph-card,.ld-book,.ld-chapter{box-shadow:none}.ld-portrait::after,.ld-hero-book::after,.ld-stamp::after,.ld-class-photo::after,.ld-graph-card::after,.ld-about-note::before{display:none}}
 
 
-/* Stacked chapter transitions — each incoming sheet casts a shadow onto the previous one. */
+
+/* Name-first editorial opening. All identity information is above the fold
+   at standard tablet and desktop heights; short screens can scroll normally. */
+.ld-home .ld-header{background:#fff6e8f7}
+.ld-home .ld-name-cover{background:radial-gradient(ellipse at 22% 0%,#d24c39 0%,#ac3023 55%,#86231d 100%);color:#fff6e8;padding:clamp(14px,2.5vh,30px) 0 clamp(54px,7vh,90px);overflow:hidden;min-height:calc(100svh - 70px + 28px);display:flex;align-items:center}
+.ld-name-shell{position:relative;max-width:1300px}
+.ld-name-cover .ld-cover-label{border-color:#fff6e84d;font-size:clamp(9px,1vw,12px);padding-bottom:10px}
+.ld-name-cover .ld-name-stage{min-height:0;padding:clamp(14px,2.4vh,28px) 0 0;perspective:none}
+.ld-name-cover .ld-name-title{color:#fff6e8;text-transform:uppercase;text-align:center;line-height:.83;letter-spacing:-.068em;display:grid;gap:.025em;position:relative;z-index:2;font-size:clamp(45px,min(10.6vw,14.4svh),156px);margin:0}
+.ld-name-title span{display:block;white-space:nowrap}
+.ld-name-title .ld-first-name{letter-spacing:-.065em}
+.ld-name-title .ld-last-name{font-size:.91em}
+.ld-identity-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:clamp(18px,3vw,54px);align-items:center;margin:clamp(12px,2.3vh,28px) auto 0;max-width:1000px}
+.ld-identity{max-width:300px;min-width:0}
+.ld-identity-math{justify-self:start;text-align:left}
+.ld-identity-design{justify-self:end;text-align:right}
+.ld-identity-label{font:700 clamp(8px,.9vw,11px)/1.3 ui-monospace,monospace;letter-spacing:.09em;color:#fff6e8c9}
+.ld-identity p{font-size:clamp(17px,2.7vw,34px);line-height:1.06;letter-spacing:-.04em;font-weight:800;margin:9px 0}
+.ld-identity small{font-size:clamp(10px,1.2vw,15px);color:#fff6e8dc}
+.ld-name-portrait{margin:0;position:relative;isolation:isolate;transform:rotate(-3deg);width:clamp(145px,23vw,300px)}
+.ld-name-photo{position:relative;aspect-ratio:4/4.5;max-height:clamp(165px,33svh,320px);border-radius:49% 49% 12px 12px;background:#f1b5cb;padding:5px;box-shadow:0 4px 6px #45120d40,12px 18px 28px #45120d6e,22px 30px 52px #45120d35,inset 0 1px 0 #fff9;overflow:hidden}
+.ld-name-photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 30%;border-radius:inherit}
+.ld-name-portrait::after{content:"";position:absolute;z-index:-1;left:13%;right:-3%;bottom:-13px;height:21px;background:radial-gradient(ellipse,#45120d75,transparent 72%);filter:blur(8px)}
+.ld-name-bottom{display:flex;justify-content:space-between;gap:20px;align-items:end;margin-top:clamp(16px,3vh,32px);padding-top:clamp(10px,1.8vh,20px);border-top:1px solid #fff6e84d}
+.ld-name-bottom p{margin:0}
+.ld-theme-line{font:italic clamp(19px,3.1vw,37px)/1.05 Georgia,serif;letter-spacing:-.045em}
+.ld-name-summary{font-size:clamp(12px,1.4vw,16px);line-height:1.35;margin-top:7px!important;color:#fff6e8e8}
+.ld-name-cta{background:#fff6e8;color:#8c281f;border:0;flex-shrink:0;padding:12px 22px;font-size:14px;box-shadow:0 5px 12px #4c18193b}
+.ld-name-cta:hover{background:#29252d;color:#fff}
+.ld-name-cover a:focus-visible{outline-color:white}
+.ld-cover-peek{position:absolute;left:0;right:0;bottom:0;height:5px;background:#fff6e820;pointer-events:none}
+@media(min-width:700px) and (max-height:700px){.ld-name-cover .ld-name-title{font-size:clamp(45px,min(10vw,12.5svh),126px)}.ld-name-photo{max-height:25svh}.ld-name-portrait{width:clamp(120px,19vw,225px)}.ld-name-cover .ld-name-stage{padding-top:12px}.ld-name-bottom{margin-top:15px}}
+@media(max-width:699px){.ld-home .ld-name-cover{padding-top:16px;align-items:flex-start}.ld-name-cover .ld-name-title{font-size:clamp(43px,11.7vw,84px);line-height:.87}.ld-name-cover .ld-cover-label{font-size:8px}.ld-identity-row{gap:10px;grid-template-columns:1fr minmax(90px,32%) 1fr;margin-top:20px}.ld-name-portrait{width:100%}.ld-name-photo{min-height:115px;max-height:27svh;padding:3px}.ld-identity-label{font-size:8px;letter-spacing:.02em}.ld-identity p{font-size:clamp(13px,3.55vw,22px);overflow-wrap:normal}.ld-identity small{font-size:9px}.ld-name-bottom{align-items:flex-start;flex-wrap:wrap;margin-top:20px}.ld-name-cta{padding:10px 16px;font-size:13px}.ld-name-summary{max-width:38ch}.ld-name-cover .ld-name-stage{padding-top:25px}}
+@media(max-width:359px){.ld-identity-row{grid-template-columns:1fr 1fr}.ld-name-portrait{grid-column:1 / -1;grid-row:2;width:120px;justify-self:center}.ld-identity-design{text-align:right}.ld-name-cover .ld-name-title{font-size:11.5vw}}
+/* Native scrolling + real scroll-linked floating sheets. The track is never
+   transformed: its natural geometry stays stable on Safari and touch screens. */
 .ld-home #main{position:relative;isolation:isolate}
-.ld-home .ld-cover{z-index:1;background:radial-gradient(ellipse at 12% 2%,#fffdf7,#fff6e8 65%,#f4e3d7);padding-bottom:clamp(24px,4vw,48px)}
-.ld-home .ld-chapter,.ld-home .ld-footer{--chapter-overlap:clamp(24px,4vw,48px);position:relative;margin-top:calc(-1 * var(--chapter-overlap));border-radius:clamp(24px,4.2vw,64px) clamp(24px,4.2vw,64px) 0 0;box-shadow:0 -3px 7px #43291c26,0 -12px 24px #43291c33,0 -30px 64px #43291c20,inset 0 1px 0 #ffffff66}
-.ld-home .ld-chapter{padding-bottom:calc(clamp(64px,9vw,130px) + var(--chapter-overlap));scroll-margin-top:8px}
-.ld-home .ld-chapter::before{box-shadow:inset 0 2px 0 #ffffff50}
-.ld-home .ld-about{min-height:0}
-.ld-home .ld-statement{min-height:78vh}
-.ld-home .ld-footer{z-index:6;padding-top:clamp(75px,11vw,145px)}
-/* The sticky point is measured, so even a long chapter scrolls completely
-   before the next chapter slides over its bottom. Tablet and touch supported. */
-@media(min-width:560px) and (min-height:500px) and (prefers-reduced-motion:no-preference){
-  .ld-home.ld-stacked .ld-cover,.ld-home.ld-stacked .ld-chapter{position:sticky;top:var(--chapter-stick-top,70px)}
-  .ld-home.ld-stacked .ld-cover:focus-within,.ld-home.ld-stacked .ld-chapter:focus-within{position:relative;top:auto}
-}
-@media(max-width:559px){.ld-home .ld-chapter,.ld-home .ld-footer{--chapter-overlap:24px;box-shadow:0 -3px 8px #43291c20,0 -12px 28px #43291c27}.ld-home .ld-statement{min-height:0}}
-@media(prefers-reduced-motion:reduce){.ld-home .ld-cover,.ld-home .ld-chapter{position:relative;top:auto}.ld-home .ld-chapter,.ld-home .ld-footer{--chapter-overlap:20px}}
-@media print{.ld-home .ld-cover,.ld-home .ld-chapter,.ld-home .ld-footer{position:relative!important;top:auto!important;margin-top:0;box-shadow:none;border-radius:0}}
-
-
-/* Scroll-scrubbed chapter choreography. Native sticky provides the stable
-   reading position; JS drives the incoming sheet lift, retreat, and lighting. */
-.ld-home .ld-cover{padding-bottom:clamp(48px,6vw,90px)}
-.ld-home .ld-chapter,.ld-home .ld-footer{--chapter-overlap:clamp(36px,5.5vw,78px);border-radius:clamp(28px,5vw,76px) clamp(28px,5vw,76px) 0 0}
-.ld-home .ld-chapter{padding-bottom:calc(clamp(64px,9vw,130px) + var(--chapter-overlap))}
-.ld-home .ld-chapter,.ld-home .ld-footer{box-shadow:0 -2px 5px #36231742,0 -12px 24px #36231740,0 -36px 64px #36231720,inset 0 1px 0 #fff8}
-.ld-home .ld-chapter::before{background:radial-gradient(ellipse at 8% 0%,#ffffff3d,transparent 55%),radial-gradient(ellipse at 97% 100%,#552c2319,transparent 60%);box-shadow:inset 0 2px 0 #fff7}
-.ld-home.ld-stacked .ld-cover,.ld-home.ld-stacked .ld-chapter{position:sticky;top:var(--chapter-stick-top,70px);min-height:var(--chapter-min,0px);transform-origin:50% 0%;transform:translate3d(0,var(--sheet-lift,0px),0) scale(var(--sheet-scale,1));}
-.ld-home.ld-stacked .ld-cover:focus-within,.ld-home.ld-stacked .ld-chapter:focus-within{position:sticky;top:var(--chapter-stick-top,70px)}
-.ld-home.ld-stacked .ld-chapter>.ld-shell{transform:translate3d(0,var(--content-rise,0px),0);transform-origin:50% 30%}
-.ld-home.ld-stacked .ld-chapter{box-shadow:0 -3px 7px rgba(54,35,23,var(--edge-shadow,.24)),0 -15px 32px rgba(54,35,23,var(--edge-shadow,.24)),0 -38px 72px #36231723,inset 0 1px 0 #fff8}
-.ld-home.ld-stacked .ld-cover,.ld-home.ld-stacked .ld-chapter,.ld-home.ld-stacked .ld-chapter>.ld-shell{transition:none}
-.ld-home.ld-stacked .ld-chapter:focus-within{--sheet-scale:1!important;--content-rise:0px!important;--sheet-lift:0px!important}
+.ld-home .ld-sheet-track{position:relative;display:flow-root;--sheet-overlap:clamp(36px,5.5vw,76px);margin-top:calc(-1 * var(--sheet-overlap));z-index:1;scroll-margin-top:6px;overflow:visible}
+.ld-home .ld-sheet-track:first-child{margin-top:0}
+.ld-home .ld-sheet-track:nth-child(2){z-index:2}
+.ld-home .ld-sheet-track:nth-child(3){z-index:3}
+.ld-home .ld-sheet-track:nth-child(4){z-index:4}
+.ld-home .ld-sheet-track:nth-child(5){z-index:5}
+.ld-home .ld-sheet{position:relative;top:auto;margin:0;z-index:0;transform-origin:50% 0}
+.ld-home .ld-sheet.ld-chapter,.ld-home .ld-footer{border-radius:clamp(28px,5vw,76px) clamp(28px,5vw,76px) 0 0;box-shadow:0 -3px 8px #36231742,0 -16px 32px #36231738,0 -40px 76px #36231725,inset 0 1px 0 #fff8}
+.ld-home .ld-sheet.ld-chapter{padding-bottom:calc(clamp(64px,9vw,130px) + var(--sheet-overlap))}
+.ld-home .ld-sheet.ld-about{min-height:0}
+.ld-home .ld-sheet.ld-statement{min-height:78vh}
+.ld-home .ld-footer{margin-top:calc(-1 * clamp(36px,5.5vw,76px));position:relative;z-index:6;padding-top:clamp(75px,11vw,145px)}
+.ld-home.ld-floating .ld-sheet{transform:translate3d(0,var(--sheet-offset,0px),0) scale(var(--sheet-scale,1));will-change:transform}
+.ld-home.ld-floating .ld-sheet.ld-chapter{box-shadow:0 -4px 9px rgba(54,35,23,var(--sheet-shadow,.27)),0 -17px 35px rgba(54,35,23,var(--sheet-shadow,.27)),0 -42px 78px #36231725,inset 0 1px 0 #fff8}
+.ld-home.ld-floating .ld-name-title .ld-first-name{transform:translateX(var(--name-drift,0px))}
+.ld-home.ld-floating .ld-name-title .ld-last-name{transform:translateX(calc(-1 * var(--name-drift,0px)))}
 .ld-home .ld-header::after{content:"";position:absolute;left:0;bottom:-1px;width:100%;height:2px;transform:scaleX(var(--reading-progress,0));transform-origin:left;background:#a92f20;pointer-events:none}
-.ld-home .ld-header{isolation:isolate}
-.ld-home .ld-stacked .ld-reveal{transition:opacity .65s,translate .8s cubic-bezier(.17,.7,.25,1)}
-/* Keep narrower displays tactile, without forcing a short viewport into a pin. */
-@media(max-width:559px){.ld-home .ld-chapter,.ld-home .ld-footer{--chapter-overlap:36px;border-radius:32px 32px 0 0}.ld-home .ld-chapter{padding-top:76px}}
-@media(prefers-reduced-motion:reduce){.ld-home .ld-chapter,.ld-home .ld-footer{--chapter-overlap:24px}.ld-home.ld-stacked .ld-cover,.ld-home.ld-stacked .ld-chapter{position:relative;top:auto;transform:none;min-height:0}.ld-home.ld-stacked .ld-chapter>.ld-shell{transform:none}.ld-home .ld-header::after{display:none}}
-@media print{.ld-home.ld-stacked .ld-cover,.ld-home.ld-stacked .ld-chapter,.ld-home.ld-stacked .ld-chapter>.ld-shell{transform:none;min-height:0;position:relative;top:auto;box-shadow:none}.ld-home .ld-header::after{display:none}}
+@media(max-width:599px){.ld-home .ld-sheet-track{--sheet-overlap:34px}.ld-home .ld-sheet.ld-statement{min-height:0}.ld-home .ld-footer{margin-top:-34px}}
+@media(prefers-reduced-motion:reduce){.ld-home .ld-sheet{transform:none!important;will-change:auto!important}.ld-home .ld-name-title span{transform:none!important}.ld-home .ld-header::after{display:none}}
+@media print{.ld-home .ld-sheet-track,.ld-home .ld-footer{margin-top:0}.ld-home .ld-sheet{position:relative!important;transform:none!important;box-shadow:none!important}.ld-home .ld-name-cover{min-height:0}.ld-home .ld-header::after{display:none}}

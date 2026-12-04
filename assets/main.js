@@ -33,100 +33,70 @@
     dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
     dialog.addEventListener('close',()=>lastBook&&lastBook.focus({preventScroll:true}));
   }
-  // Scroll-linked layers use a single animation frame; no motion on reduced-motion devices.
-  const stage=document.querySelector('.ld-hero-stage'),about=document.querySelector('.ld-about-spread');
-  if(stage&&matchMedia('(min-width: 950px) and (prefers-reduced-motion: no-preference)').matches){
-    let ticking=false;
-    const update=()=>{const t=Math.max(0,Math.min(window.scrollY,700));stage.style.setProperty('--portrait-y',t*.12+'px');stage.style.setProperty('--book-y',-t*.065+'px');stage.style.setProperty('--stamp-y',-t*.10+'px');
-      if(about){const p=Math.max(-140,Math.min(140,(innerHeight*.65-about.getBoundingClientRect().top)*.18));about.style.setProperty('--photo-y',p*.22+'px');about.style.setProperty('--note-y',-p*.19+'px')}ticking=false};
-    const schedule=()=>{if(!ticking){ticking=true;requestAnimationFrame(update)}};addEventListener('scroll',schedule,{passive:true});addEventListener('resize',schedule);schedule();
-  }
-  // Chapter choreography: scroll position, not a timed entrance animation,
-  // controls each sheet. Reversing the scroll reverses the effect.
+  // Native scroll, explicit measured parallax: tracks never move, but their
+  // visual sheets do. No dependence on Safari's sticky/overflow behavior.
   if(document.body.classList.contains('ld-home')){
     const header=document.querySelector('.ld-header');
-    const main=document.getElementById('main');
-    const panels=[...main.querySelectorAll(':scope > .ld-cover, :scope > .ld-chapter')];
+    const tracks=Array.from(document.querySelectorAll('.ld-sheet-track'));
+    const sheets=tracks.map(t=>t.querySelector('.ld-sheet'));
     const footer=document.querySelector('.ld-footer');
-    const media=matchMedia('(min-width: 360px) and (min-height: 520px) and (prefers-reduced-motion: no-preference)');
-    const clamp=(x,lo=0,hi=1)=>Math.max(lo,Math.min(hi,x));
-    const ease=x=>x*x*(3-2*x);
-    const state=panels.map(()=>({lift:0,scale:1}));
-    let frame=0,needsMeasure=true,enabled=false;
-    const reset=()=>{
-      panels.forEach((p,i)=>{
-        ['--chapter-stick-top','--chapter-min','--sheet-lift','--sheet-scale','--content-rise','--edge-shadow'].forEach(v=>p.style.removeProperty(v));
-        state[i].lift=0;state[i].scale=1;
-      });
-      header?.style.removeProperty('--reading-progress');
-    };
-    const draw=()=>{
+    const motion=matchMedia('(prefers-reduced-motion: no-preference)');
+    const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+    let frame=0;
+    function render(){
       frame=0;
-      if(needsMeasure){
-        needsMeasure=false;
-        enabled=media.matches;
-        document.body.classList.toggle('ld-stacked',enabled);
-        if(!enabled){reset();return}
-        const h=header?.offsetHeight||70,v=document.documentElement.clientHeight;
-        panels.forEach(p=>p.style.setProperty('--chapter-min',Math.max(0,v-h+Math.min(56,v*.06))+'px'));
-        // Read actual section height after setting minimums; tall chapters pin
-        // near their bottom, so no content is skipped before the overlap.
-        const heights=panels.map(p=>p.offsetHeight);
-        panels.forEach((p,i)=>p.style.setProperty('--chapter-stick-top',Math.min(h+8,v-heights[i]-12)+'px'));
+      const enabled=motion.matches;
+      document.body.classList.toggle('ld-floating',enabled);
+      if(!enabled){
+        sheets.forEach(s=>{['--sheet-offset','--sheet-scale','--sheet-shadow','--name-drift'].forEach(v=>s.style.removeProperty(v))});
+        header.style.removeProperty('--reading-progress');
+        return;
       }
-      if(!enabled)return;
-      const v=document.documentElement.clientHeight,h=header?.offsetHeight||70;
-      // All geometry reads occur before any frame writes. Correct prior translate
-      // to keep the measured position stable, even while the sheet is moving.
-      const geometry=panels.map((p,i)=>{
-        const rect=p.getBoundingClientRect();
-        const lift=p.contains(document.activeElement)?0:state[i].lift;
-        return {top:rect.top-lift,height:p.offsetHeight};
+      const v=document.documentElement.clientHeight,h=header.offsetHeight,y=window.scrollY;
+      // The wrapper rects are unaffected by transformed children.
+      const rects=tracks.map(t=>t.getBoundingClientRect());
+      const footerTop=footer?footer.getBoundingClientRect().top:Infinity;
+      const values=rects.map((r,i)=>{
+        const next=i+1<rects.length?rects[i+1].top:footerTop;
+        // Hold the outgoing section only once its bottom is visible.
+        // The next sheet continues to scroll upward at full native speed.
+        const pinAt=Math.min(h+4,v-r.height-10);
+        const travel=Math.max(0,r.top-pinAt);
+        const elapsed=Math.max(0,pinAt-r.top);
+        const maxPin=Math.max(0,Math.min(v-h-20, v*.83));
+        const offset=clamp(elapsed,0,maxPin);
+        const coverage=clamp((v-next)/Math.max(1,v-h),0,1);
+        const eased=coverage*coverage*(3-2*coverage);
+        return {offset,scale:1-eased*.055,shadow:.20+eased*.14,drift:i===0?eased*22:0};
       });
-      const footerTop=footer?.getBoundingClientRect().top??Infinity;
-      const narrow=innerWidth<600;
-      const maxLift=narrow?18:35;
-      const values=geometry.map((r,i)=>{
-        const nextTop=i+1<geometry.length?geometry[i+1].top:footerTop;
-        const arrive=ease(clamp((v-r.top)/(v*.62)));
-        const cover=ease(clamp((r.top+r.height-nextTop)/Math.min(r.height,v*.83)));
-        const retreat=cover*(narrow?.014:.027);
-        // Early entry glides into place; outgoing sheets gently shrink behind
-        // the next sheet. All titles, links, and controls stay fully opaque.
-        return {lift:i===0?0:Math.round(-maxLift*Math.sin(arrive*Math.PI)*10)/10,scale:1-retreat,rise:i===0?0:Math.round((1-arrive)*Math.min(42,v*.045)),shadow:.18+arrive*.13};
+      sheets.forEach((sheet,i)=>{
+        const q=values[i];
+        sheet.style.setProperty('--sheet-offset',q.offset.toFixed(2)+'px');
+        sheet.style.setProperty('--sheet-scale',q.scale.toFixed(4));
+        sheet.style.setProperty('--sheet-shadow',q.shadow.toFixed(3));
+        if(i===0)sheet.style.setProperty('--name-drift',q.drift.toFixed(2)+'px');
       });
-      panels.forEach((p,i)=>{
-        const val=values[i];
-        const focused=p.contains(document.activeElement);
-        state[i].lift=focused?0:val.lift;state[i].scale=focused?1:val.scale;
-        p.style.setProperty('--sheet-lift',state[i].lift+'px');
-        p.style.setProperty('--sheet-scale',state[i].scale.toFixed(4));
-        p.style.setProperty('--content-rise',(focused?0:val.rise)+'px');
-        p.style.setProperty('--edge-shadow',val.shadow.toFixed(3));
-      });
-      header?.style.setProperty('--reading-progress',clamp(scrollY/Math.max(1,document.documentElement.scrollHeight-v)).toFixed(4));
-    };
-    const queue=(measure=false)=>{
-      if(measure)needsMeasure=true;
-      if(!frame)frame=requestAnimationFrame(draw);
-    };
-    addEventListener('scroll',()=>queue(),{passive:true});
-    addEventListener('resize',()=>queue(true),{passive:true});
-    if(media.addEventListener)media.addEventListener('change',()=>queue(true));
-    if('ResizeObserver' in window){const observer=new ResizeObserver(()=>queue(true));panels.forEach(p=>observer.observe(p));if(header)observer.observe(header)}
-    if(document.fonts?.ready)document.fonts.ready.then(()=>queue(true));
-    // Bring keyboard-focused controls out from behind a later sheet.
-    main.addEventListener('focusin',e=>{
-      const i=panels.findIndex(p=>p.contains(e.target));
-      if(i<0||!enabled)return;
-      const next=panels[i+1]||footer;
+      header.style.setProperty('--reading-progress',clamp(y/Math.max(1,document.documentElement.scrollHeight-v),0,1).toFixed(4));
+    }
+    const queue=()=>{if(!frame)frame=requestAnimationFrame(render)};
+    addEventListener('scroll',queue,{passive:true});
+    addEventListener('resize',queue,{passive:true});
+    if(motion.addEventListener)motion.addEventListener('change',queue);
+    if('ResizeObserver' in window){const ro=new ResizeObserver(queue);tracks.forEach(t=>ro.observe(t));ro.observe(header)}
+    if(document.fonts&&document.fonts.ready)document.fonts.ready.then(queue);
+    // Keyboard navigation should reveal controls even if a later sheet overlaps.
+    document.addEventListener('focusin',e=>{
+      if(!motion.matches||!e.target.matches(':focus-visible'))return;
+      const i=sheets.findIndex(s=>s.contains(e.target));if(i<0)return;
+      const next=tracks[i+1]||footer;
       if(next&&e.target.getBoundingClientRect().bottom>next.getBoundingClientRect().top-8){
-        const p=panels[i];p.scrollIntoView({block:'start',behavior:'auto'});
-        e.target.scrollIntoView({block:'nearest',behavior:'auto'});
+        const r=tracks[i].getBoundingClientRect(),s=sheets[i].getBoundingClientRect(),a=e.target.getBoundingClientRect();
+        const naturalY=scrollY+r.top+(a.top-s.top)/Math.max(.9,s.width/r.width);
+        window.scrollTo({top:Math.max(0,naturalY-header.offsetHeight-24),behavior:'instant'});
+        queue();
       }
-      queue();
     });
-    queue(true);
+    queue();
   }
   const m=document.getElementById('slope'),b=document.getElementById('intercept');if(!m||!b)return;
   function draw(){const a=Number(m.value),z=Number(b.value),eq='y = '+(a===0?String(z):(a===1?'':a===-1?'−':String(a))+'x'+(z===0?'':z>0?' + '+z:' − '+Math.abs(z)));
