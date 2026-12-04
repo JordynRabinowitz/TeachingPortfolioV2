@@ -590,3 +590,59 @@ body{background:var(--cream);color:var(--ink)}.site-header{background:#fff6e8f5}
 .ld-home.ld-fluid-off .ld-reveal{opacity:1!important;translate:none!important;transform:none!important}
 .ld-home.ld-fluid-off .ld-book,.ld-home.ld-fluid-off .ld-book-dialog *{animation:none!important;transition:none!important}
 @media print{.ld-home.ld-fluid-enabled .ld-fluid-track{height:auto}.ld-home.ld-fluid-enabled .ld-fluid-stage{position:relative;height:auto;overflow:visible}.ld-home.ld-fluid-enabled .ld-fluid-hero,.ld-home.ld-fluid-enabled .ld-fluid-incoming{position:relative;transform:none;min-height:0}.ld-home.ld-fluid-enabled .ld-fluid-incoming-inner,.ld-home.ld-fluid-enabled .ld-fluid-hero h1 span,.ld-home.ld-fluid-enabled .ld-fluid-portrait{transform:none!important}.ld-fluid-cue,.ld-motion-toggle{display:none!important}}
+
+/* A recurring flower signature, clean white line icons. */
+.ld-flower-mark{display:grid;place-items:center;flex-shrink:0;width:39px;height:39px;color:#a92f20;transition:transform .45s cubic-bezier(.18,.7,.2,1)}
+.ld-flower-mark svg,.ld-footer-flower svg{width:100%;height:100%;display:block}
+.ld-logo:hover .ld-flower-mark{transform:rotate(22.5deg)}
+.ld-home .ld-header-actions{display:none}
+.ld-home .ld-footer .ld-shell{position:relative}
+.ld-footer-flower{position:absolute;right:1%;top:0;width:clamp(64px,17vw,236px);aspect-ratio:1;color:#fff6e8;transform:rotate(var(--flower-turn,-12deg));opacity:.94;pointer-events:none}
+.ld-home .ld-footer h2{position:relative;z-index:1;max-width:78%}
+.ld-footer-bottom a{display:flex;align-items:center;justify-content:space-between;gap:clamp(18px,3vw,48px);color:#fff6e8;font-size:clamp(16px,2vw,21px);text-decoration:none;border-bottom:1px solid #fff6e866;padding:8px 0}
+.ld-footer-bottom a svg{width:22px;height:22px;color:#fff;transition:transform .25s}
+.ld-footer-bottom a:hover svg{transform:translate(3px,-3px)}
+.ld-home .ld-fluid-about .ld-about-spread{padding-top:8px}
+@media(max-width:850px){.ld-home .ld-header-actions{display:flex}.ld-flower-mark{width:34px;height:34px}}
+@media(max-width:600px){.ld-flower-mark{width:30px;height:30px}.ld-footer-flower{width:clamp(56px,18vw,100px)}.ld-home .ld-footer h2{max-width:85%}.ld-footer-bottom a{min-width:180px}}
+/* Scene runways. The track contains enough scroll distance for the sheet
+   to hold while the next track slides over it. Long content is never clipped. */
+.ld-home.ld-chapters-enabled #main{overflow:visible}
+.ld-home.ld-chapters-enabled .ld-sheet-track{height:var(--track-height,auto);margin-top:calc(-1 * var(--previous-runway,0px) - var(--scene-overlap,0px));overflow:visible}
+.ld-home.ld-chapters-enabled .ld-fluid-about-track{margin-top:0}
+.ld-home.ld-chapters-enabled .ld-sheet-track>.ld-sheet{position:sticky;top:var(--pin-top,0px);height:auto;min-height:0;transform:none;isolation:isolate}
+.ld-home.ld-chapters-enabled .ld-sheet-track:not(.ld-fluid-about-track)>.ld-sheet{min-height:var(--scene-min,0px)}
+.ld-home.ld-chapters-enabled .ld-sheet-track>.ld-chapter:not(.ld-fluid-about){box-shadow:0 -4px 12px #39201445,0 -19px 36px #3920143a,0 -48px 82px #39201424,inset 0 1px 0 #fff7}
+.ld-home.ld-chapters-enabled .ld-sheet-track .ld-shell{transform:translate3d(0,var(--scene-copy-y,0px),0)}
+.ld-home.ld-chapters-enabled .ld-sheet-track .ld-about-note{transform:translate3d(var(--note-entry-x,0px),var(--note-entry-y,0px),0) rotate(3deg)}
+.ld-home.ld-chapters-enabled .ld-sheet-track .ld-class-photo{transform:translate3d(var(--photo-entry-x,0px),var(--photo-entry-y,0px),0) rotate(-7deg)}
+.ld-home.ld-chapters-enabled .ld-sheet-track .ld-principle-emphasis{transform:translate3d(0,var(--phrase-entry-y,0px),0) rotate(var(--phrase-entry-angle,-2deg))}
+.ld-home.ld-chapters-enabled .ld-sheet-track .ld-graph-card{transform:translate3d(0,var(--graph-entry-y,0px),0) rotate(1deg)}
+.ld-home .ld-footer-track{z-index:6;position:relative;margin-top:0;--scene-overlap:clamp(34px,5vw,76px)}
+.ld-home .ld-footer-track>.ld-footer{margin-top:0;border-radius:clamp(32px,5vw,78px) clamp(32px,5vw,78px) 0 0;box-shadow:0 -4px 12px #39201445,0 -19px 36px #3920143a,0 -48px 82px #39201424}
+.ld-home.ld-chapters-enabled .ld-footer-track>.ld-footer{position:relative;top:auto}
+.ld-home.ld-chapters-enabled .ld-reveal{opacity:1!important;translate:none!important}
+/* Six-face book geometry. Front/back, fore-edge, spine, head and tail
+   form a single rectangular volume with variable thickness and page texture. */
+.ld-library .ld-shelf-scroll{padding:85px 30px 65px;perspective:1500px}
+.ld-library .ld-shelf{gap:26px;min-width:1320px;perspective:1350px;perspective-origin:50% 45%;transform-style:preserve-3d;padding:22px 28px 8px}
+.ld-library .ld-book{--depth:34px;--half-depth:calc(var(--depth) / 2);--book-angle:-24deg;flex:1 0 130px;transform-style:preserve-3d;isolation:auto;transform:translate3d(0,0,0) rotateZ(var(--lean,0deg)) rotateY(var(--book-angle));transition:transform .55s cubic-bezier(.18,.78,.2,1);color:var(--book-ink,#29252d);min-width:130px}
+.ld-library .ld-book:nth-child(2n){--depth:29px;--book-angle:-19deg}
+.ld-library .ld-book:nth-child(3n){--depth:40px;--book-angle:-26deg}
+.ld-library .ld-book-front{transform:translateZ(var(--half-depth));backface-visibility:hidden;box-shadow:inset 0 1px 1px #fff8,inset 0 -2px 3px #0003;border-radius:3px;padding:14px 12px 12px 15px;overflow:hidden}
+.ld-library .ld-book-front strong{font-size:clamp(17px,1.75vw,27px);overflow-wrap:break-word;hyphens:manual}
+.ld-library .ld-book-back{transform:translateZ(calc(-1 * var(--half-depth))) rotateY(180deg);backface-visibility:hidden;border:1px solid #38251c55;box-shadow:none}
+.ld-library .ld-book-pages,.ld-book-spine,.ld-book-top,.ld-book-bottom{position:absolute;display:block;pointer-events:none;backface-visibility:hidden}
+.ld-library .ld-book-pages{inset:5px auto 5px 100%;width:var(--depth);transform:translateX(-50%) rotateY(90deg);background:repeating-linear-gradient(0deg,#f9ecd6 0px,#f9ecd6 2px,#c9af90 2px,#c9af90 3px);border-left:2px solid #6b483a70;border-right:2px solid #6b483a50;box-shadow:inset 6px 0 10px #58361a3b}
+.ld-book-spine{left:0;top:0;bottom:0;width:var(--depth);transform:translateX(-50%) rotateY(-90deg);background:linear-gradient(90deg,#0003 0%,transparent 22%,#fff3 47%,#0003 100%),var(--cover);border:1px solid #38251c44;border-radius:3px}
+.ld-book-top,.ld-book-bottom{left:3px;right:3px;height:var(--depth);background:repeating-linear-gradient(90deg,#f8e8cd 0px,#f8e8cd 2px,#c5a781 2px,#c5a781 3px);border:2px solid var(--cover)}
+.ld-book-top{top:0;transform:translateY(-50%) rotateX(90deg)}
+.ld-book-bottom{top:100%;transform:translateY(-50%) rotateX(-90deg)}
+.ld-library .ld-book:hover,.ld-library .ld-book:focus-visible{transform:translate3d(0,-40px,95px) rotateZ(-2deg) rotateY(-8deg);z-index:10;box-shadow:none}
+.ld-library .ld-book.is-selected{transform:translate3d(0,-55px,130px) rotateY(5deg);z-index:11}
+.ld-library .ld-shelf::before{content:"";position:absolute;inset:18% 2% 0;background:linear-gradient(180deg,transparent,#67472320);pointer-events:none;z-index:-1}
+.ld-library .ld-shelf::after{box-shadow:0 10px 17px #65402055,0 20px 32px #6540202c}
+.ld-library .ld-book .book-open{font-size:10px}
+@media(max-width:699px){.ld-library .ld-shelf-scroll{padding:65px 22px 50px}.ld-library .ld-shelf{min-width:1260px;gap:24px}.ld-library .ld-book{flex:0 0 126px;min-width:126px}.ld-home.ld-chapters-enabled .ld-sheet-track>.ld-sheet{border-top-left-radius:30px;border-top-right-radius:30px}.ld-home.ld-chapters-enabled .ld-fluid-about-track>.ld-sheet{border-radius:0}}
+@media(prefers-reduced-motion:reduce){.ld-logo:hover .ld-flower-mark,.ld-footer-bottom a:hover svg{transform:none}.ld-library .ld-book{transition:none}.ld-home.ld-chapters-enabled .ld-sheet-track{height:auto;margin-top:0}.ld-home.ld-chapters-enabled .ld-sheet-track>.ld-sheet{position:relative;top:auto}.ld-home.ld-chapters-enabled .ld-sheet-track .ld-shell{transform:none}}
+@media print{.ld-home.ld-chapters-enabled .ld-sheet-track{height:auto!important;margin:0!important}.ld-home.ld-chapters-enabled .ld-sheet-track>.ld-sheet{position:relative!important;top:auto!important;min-height:0!important}.ld-home.ld-chapters-enabled .ld-sheet-track .ld-shell{transform:none!important}}
