@@ -967,3 +967,11 @@ body.ld-home{overscroll-behavior-y:none;overflow-anchor:none}
   transform-origin:50% 55%;transition:none;
 }
 @media print{.ld-home.ld-native-sheets .ld-fluid-about .ld-class-photo,.ld-home.ld-native-sheets .ld-fluid-about .ld-about-note{transform:none!important}}
+
+/* A calm first chapter: the entire pink sheet still rolls over the hero,
+   but its introductory typography stays anchored to the paper. */
+.ld-home.ld-native-sheets .ld-fluid-about .ld-fluid-incoming-inner>h2,
+.ld-home.ld-native-sheets .ld-fluid-about .ld-fluid-incoming-inner>.ld-kicker,
+.ld-home.ld-native-sheets .ld-fluid-about .ld-fluid-incoming-inner>.ld-fluid-intro{
+  transform:none;transition:none;animation:none;
+}

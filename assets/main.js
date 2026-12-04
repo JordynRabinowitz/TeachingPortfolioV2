@@ -141,13 +141,13 @@
           // The movement continues while the objects are actually visible.
           const cardProgress=top=>smooth(clamp((v-(top-y))/(available*.72)));
           const pa=1-cardProgress(photoTop),na=1-cardProgress(noteTop);
-          const sideways=Math.min(105,w*.095);
+          const sideways=Math.min(34,w*.035);
           set(panel,'--photo-entry-x',-pa*sideways);
-          set(panel,'--photo-entry-y',pa*82*small);
-          set(panel,'--photo-entry-rotate',-7-pa*12,'deg');
+          set(panel,'--photo-entry-y',pa*24*small);
+          set(panel,'--photo-entry-rotate',-7-pa*3,'deg');
           set(panel,'--note-entry-x',na*sideways);
-          set(panel,'--note-entry-y',na*112*small);
-          set(panel,'--note-entry-rotate',3+na*10,'deg');
+          set(panel,'--note-entry-y',na*32*small);
+          set(panel,'--note-entry-rotate',3+na*2.5,'deg');
         }
         if(panel.classList.contains('ld-statement')){set(panel,'--phrase-entry-y',a*56);set(panel,'--phrase-entry-angle',-2+a*10,'deg')}
         if(panel.classList.contains('ld-lab'))set(panel,'--graph-entry-y',a*32);
