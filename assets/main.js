@@ -33,105 +33,130 @@
     dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
     dialog.addEventListener('close',()=>{if(lastBook){lastBook.classList.remove('is-selected');lastBook.focus({preventScroll:true})}});
   }
-  // A single measured motion engine. The scroll tracks remain in normal
-  // flow; visual panels are translated independently. No CSS sticky
-  // dependency, no scroll hijacking, and no overflow-height kill switch.
+  // Pinned fluid stage, ported from the tested standalone motion study.
+  // Scroll sets the target; the frame loop continues to ease toward it.
   if(document.body.classList.contains('ld-home')){
-    const header=document.querySelector('.ld-header'),track=document.querySelector('.ld-fluid-track'),stage=track.querySelector('.ld-fluid-stage');
+    const track=document.querySelector('.ld-fluid-track'),stage=document.querySelector('.ld-fluid-stage');
+    const header=document.querySelector('.ld-header');
     const hero=stage.querySelector('.ld-fluid-hero'),incoming=stage.querySelector('.ld-fluid-incoming');
-    const tracks=Array.from(document.querySelectorAll('.ld-sheet-track')),sheets=tracks.map(t=>t.querySelector('.ld-sheet'));
+    const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+    let off=reduce.matches,active=false,frame=0,current=0,target=0,last=0;
+    const clamp=x=>Math.max(0,Math.min(1,x));
+    function apply(p){
+      stage.style.setProperty('--incoming-y',((1-p)*100).toFixed(3)+'%');
+      stage.style.setProperty('--hero-scale',(1-p*.075).toFixed(4));
+      stage.style.setProperty('--hero-shift',(-p*26).toFixed(2)+'px');
+      stage.style.setProperty('--name-shift',(-p*44).toFixed(2)+'px');
+      stage.style.setProperty('--photo-shift',(p*40).toFixed(2)+'px');
+      stage.style.setProperty('--copy-shift',((1-p)*65).toFixed(2)+'px');
+      stage.dataset.progress=p.toFixed(4);
+      // Never hide a currently focused link; its keyboard focus can escape.
+      if(active){
+        hero.inert=p>.92&&!hero.contains(document.activeElement);
+        incoming.setAttribute('aria-hidden',String(p<.03));
+      }else{hero.inert=false;incoming.removeAttribute('aria-hidden')}
+    }
+    function tick(t){
+      frame=0;if(!active)return;
+      const dt=last?Math.min(50,t-last):16;last=t;
+      current+=(target-current)*(1-Math.exp(-dt/85));
+      if(Math.abs(target-current)<.001)current=target;
+      apply(current);
+      if(current!==target)frame=requestAnimationFrame(tick);else last=0;
+    }
+    function update(){
+      if(!active)return;
+      target=clamp((header.offsetHeight-track.getBoundingClientRect().top)/Math.max(1,track.offsetHeight-stage.offsetHeight));
+      if(!frame)frame=requestAnimationFrame(tick);
+    }
+    function config(){
+      const nav=header.offsetHeight,v=document.documentElement.clientHeight;
+      track.style.setProperty('--fluid-nav',nav+'px');
+      track.style.setProperty('--fluid-stage-height',Math.max(1,v-nav)+'px');
+      track.style.setProperty('--fluid-travel',Math.round(v*.72)+'px');
+      active=!off&&v-nav>=340&&innerWidth>=320;
+      document.body.classList.toggle('ld-fluid-enabled',active);
+      document.body.classList.toggle('ld-fluid-off',off);
+      if(!active){cancelAnimationFrame(frame);frame=0;last=0;current=target=0;apply(0);return}
+      target=clamp((nav-track.getBoundingClientRect().top)/Math.max(1,track.offsetHeight-stage.offsetHeight));
+      current=target;apply(current);
+    }
+    addEventListener('scroll',update,{passive:true});
+    let resizeFrame=0;const scheduleConfig=()=>{if(!resizeFrame)resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;config()})};
+    addEventListener('resize',scheduleConfig,{passive:true});
+    addEventListener('pageshow',scheduleConfig);
+    if(window.visualViewport)window.visualViewport.addEventListener('resize',scheduleConfig,{passive:true});
+    if(reduce.addEventListener)reduce.addEventListener('change',()=>{off=reduce.matches;config()});
+    if('ResizeObserver' in window){const observer=new ResizeObserver(scheduleConfig);observer.observe(header)}
+    if(document.fonts&&document.fonts.ready)document.fonts.ready.then(config);
+    config();
+  }
+  // Later chapters deliberately use an independent renderer. Track geometry
+  // never changes with animation. The next sheet travels over the held one.
+  if(document.body.classList.contains('ld-home')){
+    const nav=document.querySelector('.ld-header');
+    const tracks=[...document.querySelectorAll('.ld-sheet-track')];
+    const panels=tracks.map(t=>t.querySelector('.ld-sheet'));
     const media=matchMedia('(prefers-reduced-motion: reduce)');
     const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+    const state=panels.map(()=>({p:0,exit:0,to:0,toExit:0,pin:0}));
     const set=(el,k,n,u='px')=>el.style.setProperty(k,n.toFixed(3)+u);
-    const ease=x=>x*x*(3-2*x);
-    let enabled=false,frame=0,measureFrame=0,last=0,heroP=0,heroTarget=0,travel=0,nav=0,v=0,heights=[];
-    const states=tracks.map(()=>({enter:1,target:1,exit:0,exitTarget:0,pin:0}));
-    function heroPaint(p){
-      set(stage,'--incoming-y',(1-p)*100,'%');set(stage,'--hero-scale',1-p*.075,'');
-      set(stage,'--hero-shift',-p*26);set(stage,'--name-shift',-p*44);set(stage,'--photo-shift',p*40);set(stage,'--copy-shift',(1-p)*65);
-      stage.dataset.progress=p.toFixed(4);
-      hero.inert=enabled&&p>.94&&!hero.contains(document.activeElement);
-      if(enabled)incoming.setAttribute('aria-hidden',String(p<.03));else incoming.removeAttribute('aria-hidden');
-    }
-    function paint(t){
-      frame=0;if(!enabled)return;
-      const dt=last?Math.min(50,t-last):16;last=t;
-      const alpha=1-Math.exp(-dt/85);
-      let moving=false;
-      function settle(x,y){const z=x+(y-x)*alpha;if(Math.abs(z-y)<.001)return y;moving=true;return z}
-      heroP=settle(heroP,heroTarget);heroPaint(heroP);
-      // Pin translation is exact (not eased), while visual scene progress
-      // is eased. This prevents a gap during fast touch/inertial scroll.
-      states.forEach((q,i)=>{
-        q.enter=settle(q.enter,q.target);q.exit=settle(q.exit,q.exitTarget);
-        const s=sheets[i],a=1-q.enter,n=innerWidth<700?.55:1;
-        set(s,'--chapter-pin',q.pin);
-        set(s,'--chapter-scale',1-q.exit*.035,'');
-        set(s,'--scene-copy-y',a*42*n);
-        if(i===0){set(s,'--note-entry-x',a*45*n);set(s,'--note-entry-y',a*35);set(s,'--photo-entry-x',-a*45*n);set(s,'--photo-entry-y',a*28)}
-        if(s.classList.contains('ld-statement')){set(s,'--phrase-entry-y',a*65);set(s,'--phrase-entry-angle',-2+a*12,'deg')}
-        if(s.classList.contains('ld-lab'))set(s,'--graph-entry-y',a*54);
-        if(s.classList.contains('ld-footer'))set(s,'--flower-turn',-12+a*46,'deg');
-        s.dataset.progress=q.enter.toFixed(4);
-      });
-      if(moving)frame=requestAnimationFrame(paint);else last=0;
-    }
-    function update(immediate=false){
+    let raf=0,last=0,enabled=false;
+    function sample(){
       if(!enabled)return;
-      const heroTop=track.getBoundingClientRect().top;
-      const pin=clamp(nav-heroTop,0,travel);
-      heroTarget=clamp(pin/Math.max(1,travel));
-      // Position the stage directly inside its measured scroll runway.
-      set(stage,'--hero-pin',pin);
+      const h=nav.offsetHeight,v=document.documentElement.clientHeight;
       const rects=tracks.map(t=>t.getBoundingClientRect());
       rects.forEach((r,i)=>{
-        const q=states[i],next=rects[i+1],h=heights[i];
-        const stop=Math.min(nav,v-h);
-        q.pin=next?clamp(stop-r.top,0,Math.max(0,v-nav)):0;
-        q.target=ease(clamp((v-r.top)/Math.max(1,(v-nav)*.72)));
-        q.exitTarget=next?ease(clamp((v-next.top)/Math.max(1,v-nav))):0;
-        if(immediate){q.enter=q.target;q.exit=q.exitTarget}
-        set(sheets[i],'--chapter-pin',q.pin);
+        const q=state[i],next=rects[i+1],height=panels[i].offsetHeight;
+        // Hold the outgoing panel at its bottom once its full content has
+        // scrolled through. Its successor retains normal scrolling speed.
+        const top=Math.min(h,v-height);
+        q.pin=next?clamp(top-r.top,0,Math.max(0,v-h)):0;
+        const p=clamp((v-r.top)/Math.max(1,v-h));
+        const exit=next?clamp((v-next.top)/Math.max(1,v-h)):0;
+        q.to=p*p*(3-2*p);q.toExit=exit*exit*(3-2*exit);
+        set(panels[i],'--chapter-hold',q.pin);
       });
-      if(immediate){heroP=heroTarget;heroPaint(heroP)}
-      if(!frame)frame=requestAnimationFrame(paint);
+      if(!raf)raf=requestAnimationFrame(render);
     }
-    function measure(){
-      measureFrame=0;nav=header.offsetHeight;v=document.documentElement.clientHeight;
-      enabled=!media.matches&&v-nav>=340&&innerWidth>=320;
-      document.body.classList.toggle('ld-fluid-enabled',enabled);
-      document.body.classList.toggle('ld-chapters-enabled',enabled);
-      document.body.classList.toggle('ld-fluid-off',media.matches);
-      if(!enabled){cancelAnimationFrame(frame);frame=0;last=0;heroPaint(0);return}
-      // Fit the actual hero inner content rather than abandoning animation
-      // when a browser reports transformed overflow as scrollHeight.
-      let available=v-nav;
-      set(track,'--fluid-nav',nav);set(track,'--fluid-stage-height',available);
-      set(track,'--hero-fit',1,'');
-      const inner=hero.querySelector('.ld-fluid-hero-inner');
-      const pad=parseFloat(getComputedStyle(hero).paddingTop)+parseFloat(getComputedStyle(hero).paddingBottom);
-      const fit=Math.min(1,Math.max(.65,(available-pad)/Math.max(1,inner.offsetHeight)));
-      set(track,'--hero-fit',fit,'');
-      travel=Math.round(available*.88);set(track,'--fluid-travel',travel);
-      const overlap=Math.min(70,Math.max(32,innerWidth*.055));
-      tracks.forEach((t,i)=>{set(t,'--scene-min',i===0||i===tracks.length-1?0:available+overlap);set(t,'--track-height',0);});
-      heights=sheets.map(s=>s.offsetHeight);
-      tracks.forEach((t,i)=>{set(t,'--track-height',heights[i]);set(t,'--scene-overlap',i===0?0:overlap)});
-      update(true);
+    function render(t){
+      raf=0;if(!enabled)return;
+      const dt=last?Math.min(50,t-last):16;last=t;
+      const k=1-Math.exp(-dt/85);let moving=false;
+      const advance=(x,y)=>{const z=x+(y-x)*k;if(Math.abs(z-y)<.001)return y;moving=true;return z};
+      panels.forEach((panel,i)=>{
+        const q=state[i];q.p=advance(q.p,q.to);q.exit=advance(q.exit,q.toExit);
+        const a=1-q.p,small=innerWidth<700?.55:1;
+        set(panel,'--chapter-shrink',1-q.exit*.035,'');
+        set(panel,'--scene-copy-y',a*40*small);
+        if(i===0){set(panel,'--note-entry-x',a*48*small);set(panel,'--note-entry-y',a*32);set(panel,'--photo-entry-x',-a*48*small);set(panel,'--photo-entry-y',a*24)}
+        if(panel.classList.contains('ld-statement')){set(panel,'--phrase-entry-y',a*55);set(panel,'--phrase-entry-angle',-2+a*10,'deg')}
+        if(panel.classList.contains('ld-lab'))set(panel,'--graph-entry-y',a*48);
+        if(panel.classList.contains('ld-footer'))set(panel,'--flower-turn',-12+a*44,'deg');
+        panel.dataset.progress=q.p.toFixed(4);
+      });
+      if(moving)raf=requestAnimationFrame(render);else last=0;
     }
-    const queueMeasure=()=>{if(!measureFrame)measureFrame=requestAnimationFrame(measure)};
-    addEventListener('scroll',()=>update(),{passive:true});
-    addEventListener('resize',queueMeasure,{passive:true});
-    if(media.addEventListener)media.addEventListener('change',queueMeasure);
-    if('ResizeObserver' in window){const ro=new ResizeObserver(queueMeasure);ro.observe(header);sheets.forEach(s=>ro.observe(s));ro.observe(hero.querySelector('.ld-fluid-hero-inner'))}
-    if(document.fonts&&document.fonts.ready)document.fonts.ready.then(queueMeasure);
+    function configure(){
+      enabled=!media.matches;document.body.classList.toggle('ld-chapters-enabled',enabled);
+      if(!enabled){cancelAnimationFrame(raf);raf=0;last=0;return}
+      sample();
+    }
+    addEventListener('scroll',sample,{passive:true});addEventListener('resize',sample,{passive:true});
+    if(media.addEventListener)media.addEventListener('change',configure);
+    if('ResizeObserver' in window){const ro=new ResizeObserver(sample);panels.forEach(p=>ro.observe(p));ro.observe(nav)}
+    if(document.fonts&&document.fonts.ready)document.fonts.ready.then(sample);
+    // Restore natural scroll position when keyboard focus is behind a sheet.
     document.addEventListener('focusin',e=>{
       if(!enabled||!e.target.matches(':focus-visible'))return;
-      const i=sheets.findIndex(s=>s.contains(e.target));if(i<0||i===sheets.length-1)return;
-      const r=e.target.getBoundingClientRect(),next=tracks[i+1].getBoundingClientRect();
-      if(r.bottom>next.top-8){const sheet=sheets[i].getBoundingClientRect(),natural=tracks[i].getBoundingClientRect();scrollTo({top:Math.max(0,scrollY+natural.top+r.top-sheet.top-nav-24),behavior:'instant'})}
+      const i=panels.findIndex(p=>p.contains(e.target));if(i<0||i===panels.length-1)return;
+      const a=e.target.getBoundingClientRect(),b=tracks[i+1].getBoundingClientRect();
+      if(a.bottom>b.top-8){
+        const r=tracks[i].getBoundingClientRect(),p=panels[i].getBoundingClientRect();
+        scrollTo({top:Math.max(0,scrollY+r.top+a.top-p.top-nav.offsetHeight-24),behavior:'instant'});
+      }
     });
-    measure();
+    configure();
   }
   const m=document.getElementById('slope'),b=document.getElementById('intercept');if(!m||!b)return;
   function draw(){const a=Number(m.value),z=Number(b.value),eq='y = '+(a===0?String(z):(a===1?'':a===-1?'−':String(a))+'x'+(z===0?'':z>0?' + '+z:' − '+Math.abs(z)));
