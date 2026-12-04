@@ -918,3 +918,9 @@ body.ld-home{overscroll-behavior-y:none;overflow-anchor:none}
  .ld-home.ld-native-sheets .ld-sheet-track{padding-bottom:0!important;margin-top:0!important}
  .ld-home.ld-native-sheets .ld-fluid-stage,.ld-home.ld-native-sheets .ld-sheet-track>.ld-sheet{position:relative!important;top:auto!important}
 }
+
+/* Reserve the runway as actual content, not padding: sticky positioning
+   is bounded by the containing block's content box. */
+.ld-home.ld-native-sheets .ld-sheet-track{padding-bottom:0}
+.ld-home.ld-native-sheets .ld-sheet-track:not(.ld-footer-track)::after{content:"";display:block;height:var(--native-runway);pointer-events:none}
+@media print{.ld-home.ld-native-sheets .ld-sheet-track::after{display:none!important}}
