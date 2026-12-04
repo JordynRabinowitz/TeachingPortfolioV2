@@ -646,3 +646,14 @@ body{background:var(--cream);color:var(--ink)}.site-header{background:#fff6e8f5}
 @media(max-width:699px){.ld-library .ld-shelf-scroll{padding:65px 22px 50px}.ld-library .ld-shelf{min-width:1260px;gap:24px}.ld-library .ld-book{flex:0 0 126px;min-width:126px}.ld-home.ld-chapters-enabled .ld-sheet-track>.ld-sheet{border-top-left-radius:30px;border-top-right-radius:30px}.ld-home.ld-chapters-enabled .ld-fluid-about-track>.ld-sheet{border-radius:0}}
 @media(prefers-reduced-motion:reduce){.ld-logo:hover .ld-flower-mark,.ld-footer-bottom a:hover svg{transform:none}.ld-library .ld-book{transition:none}.ld-home.ld-chapters-enabled .ld-sheet-track{height:auto;margin-top:0}.ld-home.ld-chapters-enabled .ld-sheet-track>.ld-sheet{position:relative;top:auto}.ld-home.ld-chapters-enabled .ld-sheet-track .ld-shell{transform:none}}
 @media print{.ld-home.ld-chapters-enabled .ld-sheet-track{height:auto!important;margin:0!important}.ld-home.ld-chapters-enabled .ld-sheet-track>.ld-sheet{position:relative!important;top:auto!important;min-height:0!important}.ld-home.ld-chapters-enabled .ld-sheet-track .ld-shell{transform:none!important}}
+
+/* Motion repair: measured translated stages rather than browser sticky.
+   The untransformed outer tracks define the scroll geometry. */
+.ld-home.ld-fluid-enabled .ld-fluid-track{height:calc(var(--fluid-stage-height) + var(--fluid-travel));overflow:visible}
+.ld-home.ld-fluid-enabled .ld-fluid-stage{position:relative;top:auto;transform:translate3d(0,var(--hero-pin,0px),0);height:var(--fluid-stage-height);overflow:hidden;will-change:transform}
+.ld-home.ld-fluid-enabled .ld-fluid-hero-inner{transform:scale(var(--hero-fit,1));transform-origin:center center}
+.ld-home.ld-chapters-enabled .ld-sheet-track{height:var(--track-height,auto);margin-top:calc(-1 * var(--scene-overlap,0px));overflow:visible}
+.ld-home.ld-chapters-enabled .ld-fluid-about-track{margin-top:0}
+.ld-home.ld-chapters-enabled .ld-sheet-track>.ld-sheet{position:relative;top:auto;transform:translate3d(0,var(--chapter-pin,0px),0) scale(var(--chapter-scale,1));transform-origin:50% 0;will-change:transform}
+.ld-home.ld-chapters-enabled .ld-footer-track>.ld-footer{transform:none;will-change:auto}
+@media print{.ld-home.ld-fluid-enabled .ld-fluid-stage,.ld-home.ld-fluid-enabled .ld-fluid-hero-inner,.ld-home.ld-chapters-enabled .ld-sheet-track>.ld-sheet{transform:none!important}}
