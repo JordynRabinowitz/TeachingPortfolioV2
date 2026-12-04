@@ -870,3 +870,12 @@ body{background:var(--cream);color:var(--ink)}.site-header{background:#fff6e8f5}
 .ld-home .ld-fluid-incoming-inner{min-height:calc(var(--fluid-stage-height,85svh) * .76)}
 .ld-home.ld-chapters-enabled .ld-sheet-track>.ld-sheet{transition:none}
 @media print{.ld-home.ld-fluid-enabled .ld-fluid-stage{contain:none}}
+
+/* Stable page end: the final chapter follows the native scroll position.
+   Earlier panels may overlap it, but must not enlarge the document. */
+html:has(body.ld-home){overscroll-behavior-y:none;overflow-anchor:none}
+body.ld-home{overscroll-behavior-y:none;overflow-anchor:none;background-color:#29252d}
+.ld-home .ld-footer-track{overflow-anchor:none}
+.ld-home .ld-footer-track>.ld-footer{overflow:hidden}
+.ld-home.ld-chapters-enabled .ld-footer-track .ld-shell{transform:none}
+.ld-home .ld-footer-flower{will-change:auto}
