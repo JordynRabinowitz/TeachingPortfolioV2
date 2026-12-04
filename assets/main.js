@@ -109,9 +109,9 @@
       const y=clamp(window.scrollY,0,Math.max(0,end-v));
       const p=active?clamp((y+nav-origin)/available):0;
       set(stage,'--hero-scale',1-p*.075,'');
-      set(stage,'--hero-shift',-p*26);
-      set(stage,'--name-shift',-p*44);
-      set(stage,'--photo-shift',p*40);
+      set(stage,'--hero-shift',-p*38);
+      set(stage,'--name-shift',-p*Math.min(108,w*.10));
+      set(stage,'--photo-shift',p*54);
       const hide=active&&p>.96&&!hero.contains(document.activeElement);
       if(hero.inert!==hide)hero.inert=hide;
       if(!active)return;
@@ -121,10 +121,17 @@
         const length=footer?Math.min(available,g.height):available;
         const entry=smooth(clamp((v-(g.top-y))/Math.max(1,length)));
         const a=1-entry;
+        const next=geometry[i+1];
+        const exit=next?smooth(clamp((v-(next.top-y))/available)):0;
+        // More visible editorial type movement, still tied directly to the finger.
+        set(panel,'--type-enter-y',a*72*small);
+        set(panel,'--type-enter-x',a*42*small);
+        set(panel,'--type-exit-y',-exit*46*small);
+        set(panel,'--type-exit-x',-exit*28*small);
         // Only internal objects move; sticky panels follow the compositor's
         // native touch scroll, so no JS/CSS position corrections can fight it.
         if(i===0){set(panel,'--note-entry-x',a*40*small);set(panel,'--note-entry-y',a*28);set(panel,'--photo-entry-x',-a*40*small);set(panel,'--photo-entry-y',a*22)}
-        if(panel.classList.contains('ld-statement')){set(panel,'--phrase-entry-y',a*42);set(panel,'--phrase-entry-angle',-2+a*8,'deg')}
+        if(panel.classList.contains('ld-statement')){set(panel,'--phrase-entry-y',a*56);set(panel,'--phrase-entry-angle',-2+a*10,'deg')}
         if(panel.classList.contains('ld-lab'))set(panel,'--graph-entry-y',a*32);
         if(footer)set(panel,'--flower-turn',-12+a*36,'deg');
       });

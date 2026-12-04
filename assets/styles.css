@@ -924,3 +924,34 @@ body.ld-home{overscroll-behavior-y:none;overflow-anchor:none}
 .ld-home.ld-native-sheets .ld-sheet-track{padding-bottom:0}
 .ld-home.ld-native-sheets .ld-sheet-track:not(.ld-footer-track)::after{content:"";display:block;height:var(--native-runway);pointer-events:none}
 @media print{.ld-home.ld-native-sheets .ld-sheet-track::after{display:none!important}}
+
+/* Complete the native roll-over: even the last sheet needs a full
+   viewport of content so it can entirely cover the preceding chapter.
+   Keep its scroll extent fixed and its inner motion independent. */
+.ld-home.ld-native-sheets .ld-sheet-track:not(.ld-fluid-about-track):not(.ld-footer-track)>.ld-sheet{
+  min-height:var(--native-runway);
+}
+.ld-home.ld-native-sheets .ld-footer-track>.ld-footer{
+  min-height:var(--native-runway);
+  display:flex;align-items:center;
+  padding-bottom:max(clamp(48px,7vw,96px),env(safe-area-inset-bottom));
+}
+.ld-home.ld-native-sheets .ld-footer-track>.ld-footer>.ld-shell{width:min(calc(100% - 10vw),1320px)}
+/* Text travels within its own sheet while the panel uses native sticky
+   positioning. No animated layout, delayed transitions, or extra runway. */
+.ld-home.ld-native-sheets .ld-fluid-incoming-inner>h2,
+.ld-home.ld-native-sheets .ld-chapter>.ld-shell>h2,
+.ld-home.ld-native-sheets .ld-footer>.ld-shell>h2{
+  transform:translate3d(calc(var(--type-enter-x,0px) + var(--type-exit-x,0px)),calc(var(--type-enter-y,0px) + var(--type-exit-y,0px)),0);
+  transition:none;
+}
+.ld-home.ld-native-sheets .ld-chapter>.ld-shell>.ld-kicker,
+.ld-home.ld-native-sheets .ld-fluid-incoming-inner>.ld-kicker,
+.ld-home.ld-native-sheets .ld-footer>.ld-shell>.ld-kicker{
+  transform:translate3d(0,calc(var(--type-enter-y,0px) * .45 + var(--type-exit-y,0px) * .5),0);
+  transition:none;
+}
+@media print{
+ .ld-home.ld-native-sheets .ld-footer-track>.ld-footer{min-height:0;display:block}
+ .ld-home.ld-native-sheets h2,.ld-home.ld-native-sheets .ld-kicker{transform:none!important}
+}
