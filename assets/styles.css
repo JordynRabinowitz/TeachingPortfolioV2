@@ -955,3 +955,15 @@ body.ld-home{overscroll-behavior-y:none;overflow-anchor:none}
  .ld-home.ld-native-sheets .ld-footer-track>.ld-footer{min-height:0;display:block}
  .ld-home.ld-native-sheets h2,.ld-home.ld-native-sheets .ld-kicker{transform:none!important}
 }
+
+/* Independent paper choreography, measured against each card rather
+   than the top of the much longer merged introduction chapter. */
+.ld-home.ld-native-sheets .ld-fluid-about .ld-class-photo{
+  transform:translate3d(var(--photo-entry-x,0px),var(--photo-entry-y,0px),0) rotate(var(--photo-entry-rotate,-7deg));
+  transform-origin:50% 65%;transition:none;
+}
+.ld-home.ld-native-sheets .ld-fluid-about .ld-about-note{
+  transform:translate3d(var(--note-entry-x,0px),var(--note-entry-y,0px),0) rotate(var(--note-entry-rotate,3deg));
+  transform-origin:50% 55%;transition:none;
+}
+@media print{.ld-home.ld-native-sheets .ld-fluid-about .ld-class-photo,.ld-home.ld-native-sheets .ld-fluid-about .ld-about-note{transform:none!important}}

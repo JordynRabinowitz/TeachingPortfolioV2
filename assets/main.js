@@ -63,6 +63,8 @@
     const header=document.querySelector('.ld-header');
     const track=document.querySelector('.ld-fluid-track'),stage=track.querySelector('.ld-fluid-stage');
     const hero=stage.querySelector('.ld-fluid-hero');
+    const spread=track.querySelector('.ld-about-spread');
+    const photo=spread.querySelector('.ld-class-photo'),note=spread.querySelector('.ld-about-note');
     const tracks=[...document.querySelectorAll('.ld-sheet-track')];
     const panels=tracks.map(t=>t.querySelector('.ld-sheet'));
     const media=matchMedia('(prefers-reduced-motion: reduce)');
@@ -74,7 +76,7 @@
       if(!map){map=new Map();cache.set(el,map)}
       if(map.get(k)!==val){el.style.setProperty(k,val);map.set(k,val)}
     }
-    let nav=0,v=0,w=0,available=1,origin=0,geometry=[],end=0;
+    let nav=0,v=0,w=0,available=1,origin=0,geometry=[],end=0,photoTop=0,noteTop=0;
     let active=false,frame=0,dirty=true,resizeTimer=0;
     const probe=document.createElement('div');
     probe.setAttribute('aria-hidden','true');
@@ -99,6 +101,10 @@
       const y=window.scrollY;
       origin=track.getBoundingClientRect().top+y;
       geometry=tracks.map((t,i)=>({top:t.getBoundingClientRect().top+y,height:panels[i].offsetHeight}));
+      // The cards sit below the introduction heading. Measure their own
+      // natural positions, not the start of the entire pink chapter.
+      const spreadTop=geometry[0].top+spread.getBoundingClientRect().top-panels[0].getBoundingClientRect().top;
+      photoTop=spreadTop+photo.offsetTop;noteTop=spreadTop+note.offsetTop;
       const last=tracks[tracks.length-1];
       end=last.getBoundingClientRect().top+y+last.offsetHeight;
       dirty=false;
@@ -130,7 +136,19 @@
         set(panel,'--type-exit-x',-exit*28*small);
         // Only internal objects move; sticky panels follow the compositor's
         // native touch scroll, so no JS/CSS position corrections can fight it.
-        if(i===0){set(panel,'--note-entry-x',a*40*small);set(panel,'--note-entry-y',a*28);set(panel,'--photo-entry-x',-a*40*small);set(panel,'--photo-entry-y',a*22)}
+        if(i===0){
+          // Separate, reversible scroll progress for each paper object.
+          // The movement continues while the objects are actually visible.
+          const cardProgress=top=>smooth(clamp((v-(top-y))/(available*.72)));
+          const pa=1-cardProgress(photoTop),na=1-cardProgress(noteTop);
+          const sideways=Math.min(105,w*.095);
+          set(panel,'--photo-entry-x',-pa*sideways);
+          set(panel,'--photo-entry-y',pa*82*small);
+          set(panel,'--photo-entry-rotate',-7-pa*12,'deg');
+          set(panel,'--note-entry-x',na*sideways);
+          set(panel,'--note-entry-y',na*112*small);
+          set(panel,'--note-entry-rotate',3+na*10,'deg');
+        }
         if(panel.classList.contains('ld-statement')){set(panel,'--phrase-entry-y',a*56);set(panel,'--phrase-entry-angle',-2+a*10,'deg')}
         if(panel.classList.contains('ld-lab'))set(panel,'--graph-entry-y',a*32);
         if(footer)set(panel,'--flower-turn',-12+a*36,'deg');
