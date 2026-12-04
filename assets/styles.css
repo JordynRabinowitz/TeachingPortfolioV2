@@ -649,3 +649,32 @@ body{background:var(--cream);color:var(--ink)}.site-header{background:#fff6e8f5}
 @media(prefers-reduced-motion:reduce){.ld-logo:hover .ld-flower-mark,.ld-footer-bottom a:hover svg{transform:none}.ld-library .ld-book{transition:none}.ld-home.ld-chapters-enabled:not(.ld-motion-forced) .ld-sheet-track{height:auto;margin-top:0}.ld-home.ld-chapters-enabled:not(.ld-motion-forced) .ld-sheet-track>.ld-sheet{position:relative;top:auto}.ld-home.ld-chapters-enabled:not(.ld-motion-forced) .ld-sheet-track .ld-shell{transform:none}}
 @media print{.ld-home.ld-chapters-enabled .ld-sheet-track{height:auto!important;margin:0!important}.ld-home.ld-chapters-enabled .ld-sheet-track>.ld-sheet{position:relative!important;top:auto!important;min-height:0!important}.ld-home.ld-chapters-enabled .ld-sheet-track .ld-shell{transform:none!important}}
 
+
+/* Chapter 01 is one continuous pink surface: the pinned introduction
+   flows into its photo-and-context spread without a second exposed seam. */
+.ld-home .ld-fluid-incoming{
+  background:linear-gradient(180deg,#f7c9da 0%,#f1b5cb 100%);
+  border-radius:clamp(30px,5vw,78px) clamp(30px,5vw,78px) 0 0;
+  box-shadow:0 -4px 12px #39201445,0 -19px 36px #3920143a,0 -48px 82px #39201424,inset 0 1px 0 #fff7;
+}
+.ld-home .ld-fluid-about-track{
+  background:#f1b5cb;
+  margin-top:0;
+}
+.ld-home .ld-fluid-about{
+  background:linear-gradient(180deg,#f1b5cb 0%,#eeabc5 100%);
+  border-radius:0;
+  border:0;
+  box-shadow:none;
+  padding-top:clamp(16px,3vw,42px);
+}
+.ld-home.ld-chapters-enabled .ld-fluid-about-track>.ld-fluid-about{
+  /* Hold this sheet just as before, but do not shrink its joined background.
+     The photo and context note still animate independently. */
+  transform:translate3d(0,var(--chapter-hold,0px),0);
+  border-radius:0;
+}
+.ld-home .ld-fluid-about .ld-about-spread{padding-top:clamp(8px,2vw,24px)}
+/* Round corners show the red outgoing hero, not the page canvas. */
+.ld-home.ld-fluid-enabled .ld-fluid-stage{background:#a92f20;overflow:hidden}
+@media print{.ld-home.ld-chapters-enabled .ld-fluid-about-track>.ld-fluid-about{transform:none!important}}
