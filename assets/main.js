@@ -13,61 +13,106 @@
     const close=()=>{n.classList.remove('open');b.setAttribute('aria-expanded','false')};
     b.addEventListener('click',()=>{const open=n.classList.toggle('open');b.setAttribute('aria-expanded',String(open))});
     n.querySelectorAll('a').forEach(a=>a.addEventListener('click',close));
-    document.addEventListener('keydown',e=>{if(e.key==='Escape'){close();b.focus()}});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&n.classList.contains('open')&&!document.querySelector('dialog[open]')){close();b.focus()}});
   }
   document.querySelectorAll('[data-year]').forEach(el=>el.textContent=new Date().getFullYear());
   if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
     const targets=document.querySelectorAll('.ld-reveal');const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('ld-visible');io.unobserve(e.target)}}),{threshold:.12});document.documentElement.classList.add('ld-motion');targets.forEach(t=>io.observe(t));
   }
-  // Desktop: hover to reveal the cover; click reads the volume.
-  // Touch: first tap reveals the cover; a second tap follows the link.
-  // The preview never persists across navigation or outside interaction.
+  // Hover / first tap reveals a front cover. Activation opens the original
+  // hinged book spread; its Read volume link enters the project page.
   const shelf=document.querySelector('.ld-library .ld-shelf');
+  const dialog=document.getElementById('book-preview');
   if(shelf){
     const books=[...shelf.querySelectorAll('.ld-book')];
-    let preview=null,mode=null,lastPointer='mouse';
+    const canOpen=dialog&&typeof dialog.showModal==='function';
+    const reduced=()=>motionDisabled(matchMedia('(prefers-reduced-motion: reduce)'));
+    let preview=null,mode=null,lastPointer='mouse',lastBook=null,blockedBook=null,closing=false;
     function clearPreview(){
       if(preview)preview.classList.remove('is-preview');
       preview=null;mode=null;
     }
     function showPreview(book,kind){
+      if(dialog?.open||closing||blockedBook===book)return;
       if(preview!==book)clearPreview();
       preview=book;mode=kind;book.classList.add('is-preview');
     }
+    function openBook(book){
+      if(!canOpen||dialog.open||closing)return;
+      lastBook=book;blockedBook=book;clearPreview();
+      const style=getComputedStyle(book),cover=document.getElementById('preview-cover');
+      cover.style.setProperty('--preview-color',style.getPropertyValue('--cover').trim()||'#bf3d2b');
+      cover.style.setProperty('--preview-ink',style.getPropertyValue('--book-ink').trim()||'#29252d');
+      const volume=book.querySelector('.book-number').textContent,title=book.querySelector('strong').textContent;
+      document.getElementById('preview-volume').textContent=volume;
+      document.getElementById('preview-cover-title').textContent=title;
+      document.getElementById('preview-endpaper-title').textContent=title;
+      document.getElementById('preview-endpaper-volume').textContent=volume;
+      document.getElementById('preview-icon').replaceChildren(book.querySelector('.book-symbol svg').cloneNode(true));
+      document.getElementById('preview-category').textContent=book.querySelector('.book-meta').textContent;
+      document.getElementById('preview-title').textContent=book.getAttribute('aria-label');
+      document.getElementById('preview-link').href=book.href;
+      dialog.classList.remove('is-closing');
+      dialog.classList.toggle('is-motion-off',reduced());
+      dialog.showModal();
+      dialog.querySelector('.ld-preview-close').focus({preventScroll:true});
+    }
     for(const book of books){
       book.addEventListener('pointerenter',e=>{
-        if(e.pointerType==='mouse'||e.pointerType==='pen')showPreview(book,'hover');
+        if(e.pointerType==='mouse')showPreview(book,'hover');
       });
-      book.addEventListener('pointerleave',e=>{
+      book.addEventListener('pointerleave',()=>{
         if(preview===book&&mode==='hover')clearPreview();
+        if(blockedBook===book&&!dialog?.open&&!closing)blockedBook=null;
       });
-      book.addEventListener('pointerdown',e=>{lastPointer=e.pointerType||'mouse'});
+      book.addEventListener('pointerdown',e=>{
+        lastPointer=e.pointerType||'mouse';
+        if(!dialog?.open)blockedBook=null;
+      });
       book.addEventListener('focus',()=>{
         if(book.matches(':focus-visible'))showPreview(book,'keyboard');
       });
       book.addEventListener('blur',()=>{
         if(preview===book&&mode==='keyboard')clearPreview();
+        if(blockedBook===book&&!dialog?.open&&!closing)blockedBook=null;
       });
       book.addEventListener('click',e=>{
         if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
-        if(e.detail===0){clearPreview();return;}
+        if(dialog?.open||closing){e.preventDefault();return}
         const kind=e.pointerType||lastPointer;
-        if(kind==='touch'||kind==='pen'){
-          if(preview!==book||mode!=='tap'){
-            e.preventDefault();showPreview(book,'tap');return;
-          }
+        if(e.detail!==0&&(kind==='touch'||kind==='pen')&&(preview!==book||mode!=='tap')){
+          e.preventDefault();blockedBook=null;showPreview(book,'tap');return;
         }
-        clearPreview();
+        if(canOpen){e.preventDefault();openBook(book)}
+        else clearPreview();
       });
     }
+    if(canOpen){
+      const endClose=()=>{if(dialog.open)dialog.close();dialog.classList.remove('is-closing');closing=false};
+      function shut(){
+        if(!dialog.open||closing)return;
+        closing=true;clearPreview();
+        if(reduced()){endClose();return}
+        dialog.classList.add('is-closing');setTimeout(endClose,480);
+      }
+      dialog.querySelector('.ld-preview-close').addEventListener('click',shut);
+      dialog.addEventListener('cancel',e=>{e.preventDefault();shut()});
+      dialog.addEventListener('click',e=>{if(e.target===dialog)shut()});
+      dialog.addEventListener('close',()=>{
+        closing=false;dialog.classList.remove('is-closing');clearPreview();
+        if(lastBook){blockedBook=lastBook;lastBook.focus({preventScroll:true})}
+      });
+      document.getElementById('preview-link').addEventListener('click',clearPreview);
+    }
     document.addEventListener('pointerdown',e=>{
-      if(preview&&!e.target.closest('.ld-book'))clearPreview();
+      if(!e.target.closest('.ld-book'))clearPreview();
     });
     document.addEventListener('keydown',e=>{
-      if(e.key==='Escape')clearPreview();
+      if(e.key==='Escape'&&!dialog?.open)clearPreview();
+      if(e.key==='Tab'&&!dialog?.open)blockedBook=null;
     });
-    window.addEventListener('pagehide',clearPreview);
-    window.addEventListener('pageshow',clearPreview);
+    window.addEventListener('pagehide',()=>{clearPreview();if(dialog?.open)dialog.close()});
+    window.addEventListener('pageshow',()=>{clearPreview();blockedBook=null});
   }
   // Native sticky sheets: the browser owns all large-panel positions.
   // JavaScript only paints small, direct scroll-linked decorative effects.
