@@ -985,7 +985,7 @@ body.ld-home{overscroll-behavior-y:none;overflow-anchor:none}
 .ld-shelf-key span{display:inline-flex;align-items:center;gap:8px}
 .ld-shelf-key i{width:13px;height:13px;border-radius:3px;border:1px solid #29252d55;display:inline-block;flex:none}
 .ld-key-math{background:#bd4637}.ld-key-engineering{background:#416c70}.ld-key-teaching{background:#f0b8cc}
-.ld-library .ld-book.ld-group-start:not(:first-child){margin-left:18px}
+.ld-library .ld-book.ld-group-start:not(:first-child){margin-left:clamp(42px,6vw,86px)}
 .ld-library .ld-book.ld-spine-volume{z-index:1}
 .ld-library .ld-book.ld-spine-volume.is-preview{z-index:25}
 .ld-library .ld-book.ld-spine-volume>.ld-resting-spine,
@@ -1007,5 +1007,10 @@ body.ld-home{overscroll-behavior-y:none;overflow-anchor:none}
 .ld-library .ld-book.ld-spine-volume.is-preview .ld-book-front{display:flex;visibility:visible;opacity:1;transform:none;pointer-events:auto}
 .ld-library .ld-book.ld-spine-volume.is-preview .book-open{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase}
 .ld-library .ld-book.ld-spine-volume:focus-visible{outline:2px solid #29252d;outline-offset:4px}
-@media(max-width:699px){.ld-library .ld-book.ld-group-start:not(:first-child){margin-left:11px}.ld-shelf-key{font-size:12px;gap:8px 16px}}
+@media(max-width:699px){.ld-library .ld-book.ld-group-start:not(:first-child){margin-left:38px}.ld-shelf-key{font-size:12px;gap:8px 16px}}
 @media(prefers-reduced-motion:reduce){.ld-library .ld-book.ld-spine-volume>.ld-book-object,.ld-library .ld-book.ld-spine-volume.is-preview>.ld-book-object,.ld-library .ld-book.ld-spine-volume>.ld-resting-spine{transition:none}}
+
+/* Explicit motion preference for the restored hinged preview. */
+.ld-book-dialog.is-motion-off[open] .ld-open-book{animation:none}
+.ld-book-dialog.is-motion-off[open] .ld-preview-cover{animation:none;transform:rotateY(-180deg)}
+@media(max-width:699px){.ld-book-dialog.is-motion-off[open] .ld-preview-cover{transform:rotateX(180deg)}}
