@@ -767,3 +767,54 @@ body{background:var(--cream);color:var(--ink)}.site-header{background:#fff6e8f5}
 .ld-home.ld-fluid-off .ld-book-object{transition:none}
 .ld-home.ld-fluid-off .ld-book-dialog[open] .ld-preview-cover{transform:rotateY(-180deg)}
 @media(max-width:699px){.ld-home.ld-fluid-off .ld-book-dialog[open] .ld-preview-cover{transform:rotateX(180deg)}}
+
+/* Safari-safe shelf: resting spines are ordinary painted HTML surfaces,
+   never back-facing planes in a shared 3D scene. Each volume has a separate
+   locally projected cover that emerges only when activated. */
+.ld-library .ld-shelf{perspective:none;transform-style:flat;isolation:isolate;position:relative}
+.ld-library .ld-book.ld-spine-volume{transform-style:flat;isolation:isolate;perspective:none}
+.ld-library .ld-spine-volume>.ld-resting-spine{
+  position:absolute;inset:0;width:100%;height:100%;transform:none;
+  -webkit-backface-visibility:visible;backface-visibility:visible;
+  z-index:1;opacity:1;visibility:visible;
+  transition:opacity .25s ease,transform .45s cubic-bezier(.22,.78,.19,1);
+}
+.ld-library .ld-spine-volume>.ld-book-object{
+  transform-style:flat;transform:translateX(-50%) translateY(0) perspective(850px) rotateY(78deg);
+  opacity:0;visibility:hidden;z-index:2;
+  transition:transform .62s cubic-bezier(.22,.78,.19,1),opacity .24s ease,visibility 0s linear .62s;
+  border-radius:4px;box-shadow:8px 10px 16px #34231740,14px 24px 38px #34231735;
+}
+.ld-library .ld-spine-volume .ld-book-object>.ld-book-spine,
+.ld-library .ld-spine-volume .ld-book-object>.ld-book-top,
+.ld-library .ld-spine-volume .ld-book-object>.ld-book-bottom,
+.ld-library .ld-spine-volume .ld-book-object>.ld-book-back{display:none}
+.ld-library .ld-spine-volume .ld-book-object>.ld-book-front{
+  transform:none;z-index:2;backface-visibility:visible;-webkit-backface-visibility:visible;
+}
+.ld-library .ld-spine-volume .ld-book-object>.ld-book-pages{
+  inset:5px auto 5px calc(100% - 1px);width:15px;transform:skewY(12deg);
+  transform-origin:left center;z-index:1;
+  background:repeating-linear-gradient(90deg,#fff2da 0px,#fff2da 2px,#c9af90 2px,#c9af90 3px);
+  box-shadow:inset 5px 0 8px #66442840,4px 3px 7px #35241730;
+  -webkit-backface-visibility:visible;backface-visibility:visible;
+}
+@media(hover:hover) and (pointer:fine){
+  .ld-library .ld-spine-volume:hover>.ld-resting-spine{opacity:0;transform:translateY(-12px)}
+  .ld-library .ld-spine-volume:hover>.ld-book-object{
+    opacity:1;visibility:visible;transform:translateX(-50%) translateY(-40px) perspective(850px) rotateY(-13deg) rotateZ(-3deg);
+    transition-delay:0s;
+  }
+}
+.ld-library .ld-spine-volume:focus-visible>.ld-resting-spine,
+.ld-library .ld-spine-volume.is-selected>.ld-resting-spine{opacity:0;transform:translateY(-12px)}
+.ld-library .ld-spine-volume:focus-visible>.ld-book-object,
+.ld-library .ld-spine-volume.is-selected>.ld-book-object{
+  opacity:1;visibility:visible;transform:translateX(-50%) translateY(-42px) perspective(850px) rotateY(-12deg) rotateZ(-2deg);transition-delay:0s;
+}
+@media(prefers-reduced-motion:reduce){
+  .ld-home:not(.ld-motion-forced) .ld-spine-volume>.ld-resting-spine,
+  .ld-home:not(.ld-motion-forced) .ld-spine-volume>.ld-book-object{transition:none}
+}
+.ld-home.ld-fluid-off .ld-spine-volume>.ld-resting-spine,
+.ld-home.ld-fluid-off .ld-spine-volume>.ld-book-object{transition:none}
