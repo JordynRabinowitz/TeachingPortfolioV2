@@ -325,7 +325,7 @@ img { max-width: 100%; }
 
 /* Learning by Design: shared warm palette + interactive editorial cover */
 :root{--ink:#29252d;--ink-muted:#61534f;--cream:#fff6e8;--paper:#fffaf1;--line:#d8c9b8;--teal:#a92f20;--teal-light:#f1b5cb;--coral:#d9432b;--lavender:#f1b5cb;--lime:#f8cf56;--navy:#29252d;--radius:8px;--shadow:0 14px 30px #29252d18}
-body{background:var(--cream);color:var(--ink)}.site-header{background:#fff6e8f5}.brand-mark{background:#a92f20}.page-hero{background:var(--cream)}.page-hero h1{font-family:Arial,Helvetica,sans-serif;font-weight:850;letter-spacing:-.065em}.footer{background:var(--ink)}.case-callout,.philosophy-note{background:#f8cf56}.case-wrap{background:var(--paper)}.nav a:not(.nav-button){color:var(--ink)}.button.primary{background:#a92f20;color:white;border-color:#a92f20}
+body{background:var(--cream);color:var(--ink)}.site-header{background:#fff6e8f5}.brand-mark{background:#a92f20}.page-hero{background:var(--cream)}.page-hero h1{font-family:Arial,Helvetica,sans-serif;font-weight:850;letter-spacing:-.065em}.footer{background:var(--ink)}.case-callout{background:#f4e3d7}.philosophy-note{background:#f7eadf}.case-wrap{background:var(--paper)}.nav a:not(.nav-button){color:var(--ink)}.button.primary{background:#a92f20;color:white;border-color:#a92f20}
 .ld-home,.ld-reader{font-family:Arial,Helvetica,sans-serif;line-height:1.5;--red:#d9432b;--deep-red:#a92f20;--yellow:#f8cf56;--pink:#f1b5cb;--ink:#29252d;--cream:#fff6e8}
 .ld-home h1,.ld-home h2,.ld-reader h1,.ld-reader h2{font-family:Arial,Helvetica,sans-serif;font-weight:900;letter-spacing:-.075em;line-height:.94;margin:0}
 .ld-home h1 i,.ld-home h2 i,.ld-reader h1 i{font-family:Georgia,serif;font-weight:400;letter-spacing:-.085em}
