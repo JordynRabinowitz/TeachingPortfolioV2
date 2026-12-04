@@ -41,26 +41,92 @@
       if(about){const p=Math.max(-140,Math.min(140,(innerHeight*.65-about.getBoundingClientRect().top)*.18));about.style.setProperty('--photo-y',p*.22+'px');about.style.setProperty('--note-y',-p*.19+'px')}ticking=false};
     const schedule=()=>{if(!ticking){ticking=true;requestAnimationFrame(update)}};addEventListener('scroll',schedule,{passive:true});addEventListener('resize',schedule);schedule();
   }
-  // Stacked sections pin only after the full content of tall sections has scrolled.
-  const stackMedia=matchMedia('(min-width: 560px) and (min-height: 500px) and (prefers-reduced-motion: no-preference)');
+  // Chapter choreography: scroll position, not a timed entrance animation,
+  // controls each sheet. Reversing the scroll reverses the effect.
   if(document.body.classList.contains('ld-home')){
     const header=document.querySelector('.ld-header');
-    const panels=[...document.querySelectorAll('.ld-home #main > .ld-cover, .ld-home #main > .ld-chapter')];
-    let pending=false;
-    const measure=()=>{
-      pending=false;
-      const enabled=stackMedia.matches;
-      document.body.classList.toggle('ld-stacked',enabled);
-      if(!enabled){panels.forEach(p=>p.style.removeProperty('--chapter-stick-top'));return}
-      const h=header?header.offsetHeight:70,v=document.documentElement.clientHeight;
-      panels.forEach(p=>p.style.setProperty('--chapter-stick-top',Math.min(h+8,v-p.offsetHeight-12)+'px'));
+    const main=document.getElementById('main');
+    const panels=[...main.querySelectorAll(':scope > .ld-cover, :scope > .ld-chapter')];
+    const footer=document.querySelector('.ld-footer');
+    const media=matchMedia('(min-width: 360px) and (min-height: 520px) and (prefers-reduced-motion: no-preference)');
+    const clamp=(x,lo=0,hi=1)=>Math.max(lo,Math.min(hi,x));
+    const ease=x=>x*x*(3-2*x);
+    const state=panels.map(()=>({lift:0,scale:1}));
+    let frame=0,needsMeasure=true,enabled=false;
+    const reset=()=>{
+      panels.forEach((p,i)=>{
+        ['--chapter-stick-top','--chapter-min','--sheet-lift','--sheet-scale','--content-rise','--edge-shadow'].forEach(v=>p.style.removeProperty(v));
+        state[i].lift=0;state[i].scale=1;
+      });
+      header?.style.removeProperty('--reading-progress');
     };
-    const schedule=()=>{if(!pending){pending=true;requestAnimationFrame(measure)}};
-    window.addEventListener('resize',schedule,{passive:true});
-    if(stackMedia.addEventListener)stackMedia.addEventListener('change',schedule);
-    if('ResizeObserver' in window){const ro=new ResizeObserver(schedule);panels.forEach(p=>ro.observe(p));if(header)ro.observe(header)}
-    if(document.fonts&&document.fonts.ready)document.fonts.ready.then(schedule);
-    measure();
+    const draw=()=>{
+      frame=0;
+      if(needsMeasure){
+        needsMeasure=false;
+        enabled=media.matches;
+        document.body.classList.toggle('ld-stacked',enabled);
+        if(!enabled){reset();return}
+        const h=header?.offsetHeight||70,v=document.documentElement.clientHeight;
+        panels.forEach(p=>p.style.setProperty('--chapter-min',Math.max(0,v-h+Math.min(56,v*.06))+'px'));
+        // Read actual section height after setting minimums; tall chapters pin
+        // near their bottom, so no content is skipped before the overlap.
+        const heights=panels.map(p=>p.offsetHeight);
+        panels.forEach((p,i)=>p.style.setProperty('--chapter-stick-top',Math.min(h+8,v-heights[i]-12)+'px'));
+      }
+      if(!enabled)return;
+      const v=document.documentElement.clientHeight,h=header?.offsetHeight||70;
+      // All geometry reads occur before any frame writes. Correct prior translate
+      // to keep the measured position stable, even while the sheet is moving.
+      const geometry=panels.map((p,i)=>{
+        const rect=p.getBoundingClientRect();
+        const lift=p.contains(document.activeElement)?0:state[i].lift;
+        return {top:rect.top-lift,height:p.offsetHeight};
+      });
+      const footerTop=footer?.getBoundingClientRect().top??Infinity;
+      const narrow=innerWidth<600;
+      const maxLift=narrow?18:35;
+      const values=geometry.map((r,i)=>{
+        const nextTop=i+1<geometry.length?geometry[i+1].top:footerTop;
+        const arrive=ease(clamp((v-r.top)/(v*.62)));
+        const cover=ease(clamp((r.top+r.height-nextTop)/Math.min(r.height,v*.83)));
+        const retreat=cover*(narrow?.014:.027);
+        // Early entry glides into place; outgoing sheets gently shrink behind
+        // the next sheet. All titles, links, and controls stay fully opaque.
+        return {lift:i===0?0:Math.round(-maxLift*Math.sin(arrive*Math.PI)*10)/10,scale:1-retreat,rise:i===0?0:Math.round((1-arrive)*Math.min(42,v*.045)),shadow:.18+arrive*.13};
+      });
+      panels.forEach((p,i)=>{
+        const val=values[i];
+        const focused=p.contains(document.activeElement);
+        state[i].lift=focused?0:val.lift;state[i].scale=focused?1:val.scale;
+        p.style.setProperty('--sheet-lift',state[i].lift+'px');
+        p.style.setProperty('--sheet-scale',state[i].scale.toFixed(4));
+        p.style.setProperty('--content-rise',(focused?0:val.rise)+'px');
+        p.style.setProperty('--edge-shadow',val.shadow.toFixed(3));
+      });
+      header?.style.setProperty('--reading-progress',clamp(scrollY/Math.max(1,document.documentElement.scrollHeight-v)).toFixed(4));
+    };
+    const queue=(measure=false)=>{
+      if(measure)needsMeasure=true;
+      if(!frame)frame=requestAnimationFrame(draw);
+    };
+    addEventListener('scroll',()=>queue(),{passive:true});
+    addEventListener('resize',()=>queue(true),{passive:true});
+    if(media.addEventListener)media.addEventListener('change',()=>queue(true));
+    if('ResizeObserver' in window){const observer=new ResizeObserver(()=>queue(true));panels.forEach(p=>observer.observe(p));if(header)observer.observe(header)}
+    if(document.fonts?.ready)document.fonts.ready.then(()=>queue(true));
+    // Bring keyboard-focused controls out from behind a later sheet.
+    main.addEventListener('focusin',e=>{
+      const i=panels.findIndex(p=>p.contains(e.target));
+      if(i<0||!enabled)return;
+      const next=panels[i+1]||footer;
+      if(next&&e.target.getBoundingClientRect().bottom>next.getBoundingClientRect().top-8){
+        const p=panels[i];p.scrollIntoView({block:'start',behavior:'auto'});
+        e.target.scrollIntoView({block:'nearest',behavior:'auto'});
+      }
+      queue();
+    });
+    queue(true);
   }
   const m=document.getElementById('slope'),b=document.getElementById('intercept');if(!m||!b)return;
   function draw(){const a=Number(m.value),z=Number(b.value),eq='y = '+(a===0?String(z):(a===1?'':a===-1?'−':String(a))+'x'+(z===0?'':z>0?' + '+z:' − '+Math.abs(z)));

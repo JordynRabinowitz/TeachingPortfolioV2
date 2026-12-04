@@ -455,3 +455,25 @@ body{background:var(--cream);color:var(--ink)}.site-header{background:#fff6e8f5}
 @media(max-width:559px){.ld-home .ld-chapter,.ld-home .ld-footer{--chapter-overlap:24px;box-shadow:0 -3px 8px #43291c20,0 -12px 28px #43291c27}.ld-home .ld-statement{min-height:0}}
 @media(prefers-reduced-motion:reduce){.ld-home .ld-cover,.ld-home .ld-chapter{position:relative;top:auto}.ld-home .ld-chapter,.ld-home .ld-footer{--chapter-overlap:20px}}
 @media print{.ld-home .ld-cover,.ld-home .ld-chapter,.ld-home .ld-footer{position:relative!important;top:auto!important;margin-top:0;box-shadow:none;border-radius:0}}
+
+
+/* Scroll-scrubbed chapter choreography. Native sticky provides the stable
+   reading position; JS drives the incoming sheet lift, retreat, and lighting. */
+.ld-home .ld-cover{padding-bottom:clamp(48px,6vw,90px)}
+.ld-home .ld-chapter,.ld-home .ld-footer{--chapter-overlap:clamp(36px,5.5vw,78px);border-radius:clamp(28px,5vw,76px) clamp(28px,5vw,76px) 0 0}
+.ld-home .ld-chapter{padding-bottom:calc(clamp(64px,9vw,130px) + var(--chapter-overlap))}
+.ld-home .ld-chapter,.ld-home .ld-footer{box-shadow:0 -2px 5px #36231742,0 -12px 24px #36231740,0 -36px 64px #36231720,inset 0 1px 0 #fff8}
+.ld-home .ld-chapter::before{background:radial-gradient(ellipse at 8% 0%,#ffffff3d,transparent 55%),radial-gradient(ellipse at 97% 100%,#552c2319,transparent 60%);box-shadow:inset 0 2px 0 #fff7}
+.ld-home.ld-stacked .ld-cover,.ld-home.ld-stacked .ld-chapter{position:sticky;top:var(--chapter-stick-top,70px);min-height:var(--chapter-min,0px);transform-origin:50% 0%;transform:translate3d(0,var(--sheet-lift,0px),0) scale(var(--sheet-scale,1));}
+.ld-home.ld-stacked .ld-cover:focus-within,.ld-home.ld-stacked .ld-chapter:focus-within{position:sticky;top:var(--chapter-stick-top,70px)}
+.ld-home.ld-stacked .ld-chapter>.ld-shell{transform:translate3d(0,var(--content-rise,0px),0);transform-origin:50% 30%}
+.ld-home.ld-stacked .ld-chapter{box-shadow:0 -3px 7px rgba(54,35,23,var(--edge-shadow,.24)),0 -15px 32px rgba(54,35,23,var(--edge-shadow,.24)),0 -38px 72px #36231723,inset 0 1px 0 #fff8}
+.ld-home.ld-stacked .ld-cover,.ld-home.ld-stacked .ld-chapter,.ld-home.ld-stacked .ld-chapter>.ld-shell{transition:none}
+.ld-home.ld-stacked .ld-chapter:focus-within{--sheet-scale:1!important;--content-rise:0px!important;--sheet-lift:0px!important}
+.ld-home .ld-header::after{content:"";position:absolute;left:0;bottom:-1px;width:100%;height:2px;transform:scaleX(var(--reading-progress,0));transform-origin:left;background:#a92f20;pointer-events:none}
+.ld-home .ld-header{isolation:isolate}
+.ld-home .ld-stacked .ld-reveal{transition:opacity .65s,translate .8s cubic-bezier(.17,.7,.25,1)}
+/* Keep narrower displays tactile, without forcing a short viewport into a pin. */
+@media(max-width:559px){.ld-home .ld-chapter,.ld-home .ld-footer{--chapter-overlap:36px;border-radius:32px 32px 0 0}.ld-home .ld-chapter{padding-top:76px}}
+@media(prefers-reduced-motion:reduce){.ld-home .ld-chapter,.ld-home .ld-footer{--chapter-overlap:24px}.ld-home.ld-stacked .ld-cover,.ld-home.ld-stacked .ld-chapter{position:relative;top:auto;transform:none;min-height:0}.ld-home.ld-stacked .ld-chapter>.ld-shell{transform:none}.ld-home .ld-header::after{display:none}}
+@media print{.ld-home.ld-stacked .ld-cover,.ld-home.ld-stacked .ld-chapter,.ld-home.ld-stacked .ld-chapter>.ld-shell{transform:none;min-height:0;position:relative;top:auto;box-shadow:none}.ld-home .ld-header::after{display:none}}
