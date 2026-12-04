@@ -1,4 +1,13 @@
 (() => {
+  // An explicit URL preference is temporary, never saved. Without it,
+  // respect the visitor's operating-system accessibility preference.
+  const motionParam=new URLSearchParams(location.search).get('motion');
+  const motionForced=motionParam==='on';
+  const motionDisabled=media=>motionParam==='off'||(!motionForced&&media.matches);
+  if(document.body.classList.contains('ld-home')){
+    document.body.classList.toggle('ld-motion-forced',motionForced);
+    document.body.dataset.motionPreference=motionParam==='on'?'forced-on':motionParam==='off'?'forced-off':'system';
+  }
   for(const [button,nav] of [['.ld-menu','.ld-nav'],['.menu-toggle','.nav']]){
     const b=document.querySelector(button),n=document.querySelector(nav);if(!b||!n)continue;
     const close=()=>{n.classList.remove('open');b.setAttribute('aria-expanded','false')};
@@ -40,7 +49,7 @@
     const header=document.querySelector('.ld-header');
     const hero=stage.querySelector('.ld-fluid-hero'),incoming=stage.querySelector('.ld-fluid-incoming');
     const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-    let off=reduce.matches,active=false,frame=0,current=0,target=0,last=0;
+    let off=motionDisabled(reduce),active=false,frame=0,current=0,target=0,last=0;
     const clamp=x=>Math.max(0,Math.min(1,x));
     function apply(p){
       stage.style.setProperty('--incoming-y',((1-p)*100).toFixed(3)+'%');
@@ -75,6 +84,7 @@
       track.style.setProperty('--fluid-stage-height',Math.max(1,v-nav)+'px');
       track.style.setProperty('--fluid-travel',Math.round(v*.72)+'px');
       active=!off&&v-nav>=340&&innerWidth>=320;
+      document.body.dataset.heroMotion=active?'on':off?'off-preference':'off-viewport';
       document.body.classList.toggle('ld-fluid-enabled',active);
       document.body.classList.toggle('ld-fluid-off',off);
       if(!active){cancelAnimationFrame(frame);frame=0;last=0;current=target=0;apply(0);return}
@@ -86,7 +96,7 @@
     addEventListener('resize',scheduleConfig,{passive:true});
     addEventListener('pageshow',scheduleConfig);
     if(window.visualViewport)window.visualViewport.addEventListener('resize',scheduleConfig,{passive:true});
-    if(reduce.addEventListener)reduce.addEventListener('change',()=>{off=reduce.matches;config()});
+    if(reduce.addEventListener)reduce.addEventListener('change',()=>{off=motionDisabled(reduce);config()});
     if('ResizeObserver' in window){const observer=new ResizeObserver(scheduleConfig);observer.observe(header)}
     if(document.fonts&&document.fonts.ready)document.fonts.ready.then(config);
     config();
@@ -138,7 +148,8 @@
       if(moving)raf=requestAnimationFrame(render);else last=0;
     }
     function configure(){
-      enabled=!media.matches;document.body.classList.toggle('ld-chapters-enabled',enabled);
+      enabled=!motionDisabled(media);document.body.classList.toggle('ld-chapters-enabled',enabled);
+      document.body.dataset.chapterMotion=enabled?'on':'off-preference';
       if(!enabled){cancelAnimationFrame(raf);raf=0;last=0;return}
       sample();
     }
